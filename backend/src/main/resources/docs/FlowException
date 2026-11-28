@@ -1,0 +1,6 @@
+
+Đi từ ErrorCode(mô tả lỗi) -> BaseException(Mang lỗi khi Service dùng throw) -> GlobalExceptiontionHandler(Bắt lỗi và chuyển thành HTTP response)
+# Ví dụ ở bài toán catelogy đi:
+Người dùng yêu cầu xem Cagtegory nhưng Id đó không tồn tại thì exception bắt như nào:
+
+Đi từ Controller gọi Service tìm Catetgory -> Service gọi Repository -> Khoogn tìm thấy Category -> Service ném BaseException -> GlobalExceptionHandler bắt exception -> Trả HTTP 404 +ApiResponse lỗi
