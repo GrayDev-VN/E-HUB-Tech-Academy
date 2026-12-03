@@ -9,9 +9,15 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     CATEGORY_NOT_FOUND(
             9999,
-            "Danh mục không tồn tại",
+            "Slug not found",
             HttpStatus.NOT_FOUND
+    ),
+    CATEGORY_SLUG_ALREADY_EXISTS(
+            1001,
+            "Slug already exists",
+            HttpStatus.CONFLICT
     );
+
     private final int code;
     private final String message;
     private final HttpStatus httpStatus;
