@@ -6,11 +6,10 @@ import jakarta.validation.constraints.Pattern;          // Kiem tra theo bieu th
 import java.util.Locale;
 
 public record CategoryRequest(                    // record: lop chi chua du lieu, tu co constructor/getter/equals
-                                                  @Size(min = 1, max = 255, message = "Category name must not exceed 255 characters.")
+        @Size(min = 1, max = 255, message = "Category name must not exceed 255 characters.")
         String name,
-
-                                                  @Size(min = 1, max = 255, message = "Slug name must not exceed 255 character.")
-        @Pattern(regexp = "^[a-z0-9] + (-a[a-z0-9])*$",
+        @Size(min = 1, max = 255, message = "Slug name must not exceed 255 character.")
+        @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$",
                 message = "Slug about a-z, 0-9 and -, example lap-trinh-java")
         String slug
 ) {

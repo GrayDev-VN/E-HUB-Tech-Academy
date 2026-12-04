@@ -11,7 +11,7 @@ public record PageData<T> (
         long totalElements,
         int totalPages
 ) {
-    public static <T> PageData<T>  buildPageData(Page<T> page) {
+    public static <T> PageData<T>  from(Page<T> page) {
         return new PageData<>(
                 page.getContent(),
                 page.getNumber(),

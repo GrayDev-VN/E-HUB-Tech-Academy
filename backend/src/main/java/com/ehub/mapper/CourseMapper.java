@@ -1,0 +1,54 @@
+package com.ehub.mapper;
+
+import com.ehub.dto.AdminCourseResponse;
+import com.ehub.dto.CourseVideoResponse;
+import com.ehub.dto.CreateCourseRequest;
+import com.ehub.dto.UpdateCourseRequest;
+import com.ehub.entity.Course;
+import com.ehub.entity.CourseVideo;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+
+@Mapper(componentModel = "spring")
+public interface CourseMapper {
+
+    String CURRENCY_VND = "VND";
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "category", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "price", ignore = true)
+    @Mapping(target = "thumbnailObjectKey", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    Course toEntity(CreateCourseRequest request);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "category", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "price", ignore = true)
+    @Mapping(target = "thumbnailObjectKey", ignore = true)
+
+    void updateEntity(UpdateCourseRequest request, @MappingTarget Course course);
+
+    CourseVideoResponse toVideoResponse(CourseVideo video);
+    default AdminCourseResponse toAdminResponse(Course course, CourseVideo video) {
+        return new AdminCourseResponse(
+                course.getId(),
+                course.getCategory().getId(),              // Lấy id từ proxy LAZY không tốn câu SQL
+                course.getCategory().getName(),            // Cần load Category: gọi khi còn trong transaction, hoặc đã @EntityGraph
+                course.getTitle(),
+                course.getSlug(),
+                course.getDescription(),
+                course.getSyllabusText(),
+                course.getType(),
+                course.getPrice(),
+                CURRENCY_VND,
+                toVideoResponse(video),                    // Gọi hàm map video ở trên
+                course.getCreatedAt(),
+                course.getUpdatedAt());
+    }
+}
