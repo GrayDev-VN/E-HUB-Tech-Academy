@@ -20,8 +20,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 500MB      # Mot file toi da 500MB; vuot -> MaxUploadSizeExceededException
-      max-request-size: 510MB   # Request (video + metadata) toi da 510MB
+      max-file-size: 7MB      # Mot file toi da 500MB; vuot -> MaxUploadSizeExceededException
+      max-request-size: 8MB   # Request (video + metadata) toi da 510MB
 
 app:
     minio:
