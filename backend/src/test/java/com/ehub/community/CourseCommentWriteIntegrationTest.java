@@ -1,0 +1,329 @@
+package com.ehub.community;
+
+import com.ehub.entity.CourseComment;
+import com.ehub.repository.CourseCommentRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Real Spring controller/service/repository and PostgreSQL, mock servlet requests.
+// The Principal is supplied ONLY by the test harness, not a production filter.
+// This does not test JWT validation or authenticated Postman requests.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
+        "spring.flyway.enabled=true",
+        "spring.jpa.hibernate.ddl-auto=validate"
+})
+@Transactional
+class CourseCommentWriteIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext context;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private CourseCommentRepository repository;
+
+    private MockMvc mvc;
+    private UUID course;
+    private UUID otherCourse;
+    private UUID owner;
+    private UUID otherLearner;
+    private UUID unenrolled;
+    private UUID blocked;
+    private UUID admin;
+    private UUID revoked;
+
+    @BeforeEach
+    void seedIsolatedFixtures() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        UUID category = UUID.randomUUID();
+        course = UUID.randomUUID();
+        otherCourse = UUID.randomUUID();
+        jdbc.update("INSERT INTO categories (id, name, slug) VALUES (?, ?, ?)",
+                category, "EH010 transactional test", "eh010-test-" + category);
+        addCourse(course, category);
+        addCourse(otherCourse, category);
+
+        owner = addUser("LEARNER", "ACTIVE");
+        otherLearner = addUser("LEARNER", "ACTIVE");
+        unenrolled = addUser("LEARNER", "ACTIVE");
+        blocked = addUser("LEARNER", "BLOCKED");
+        admin = addUser("ADMIN", "ACTIVE");
+        revoked = addUser("LEARNER", "ACTIVE");
+        enroll(owner, "ACTIVE");
+        enroll(otherLearner, "ACTIVE");
+        enroll(blocked, "ACTIVE");
+        enroll(admin, "ACTIVE");
+        enroll(revoked, "REVOKED");
+    }
+
+    @Test
+    void enrolledLearnerCreatesRootAndJpaPersistsIt() throws Exception {
+        mvc.perform(as(post(url()), owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("  Created root  ")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(1000))
+                .andExpect(jsonPath("$.result.id").isNotEmpty())
+                .andExpect(jsonPath("$.result.courseId").value(course.toString()))
+                .andExpect(jsonPath("$.result.author.id").value(owner.toString()))
+                .andExpect(jsonPath("$.result.content").value("Created root"))
+                .andExpect(jsonPath("$.result.parentId").doesNotExist())
+                .andExpect(jsonPath("$.result.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.result.updatedAt").isNotEmpty());
+
+        assertEquals("Created root", jdbc.queryForObject(
+                "SELECT content FROM course_comments WHERE course_id = ?",
+                String.class, course));
+    }
+
+    @Test
+    void enrolledLearnerRepliesToAnotherAuthorsRoot() throws Exception {
+        var root = comment(course, otherLearner, null, false);
+        mvc.perform(as(post(url()), owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(replyBody(root.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result.parentId").value(root.getId().toString()))
+                .andExpect(jsonPath("$.result.author.id").value(owner.toString()));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT count(*) FROM course_comments WHERE parent_id = ? AND author_id = ?",
+                Long.class, root.getId(), owner));
+    }
+
+    @Test
+    void authorUpdatesOwnContentWithoutChangingCourseOrAuthor() throws Exception {
+        var root = comment(course, owner, null, false);
+        mvc.perform(as(patch(url() + "/" + root.getId()), owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("  Edited content  ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.content").value("Edited content"))
+                .andExpect(jsonPath("$.result.courseId").value(course.toString()))
+                .andExpect(jsonPath("$.result.author.id").value(owner.toString()));
+        assertEquals("Edited content", jdbc.queryForObject(
+                "SELECT content FROM course_comments WHERE id = ?", String.class, root.getId()));
+    }
+
+    @Test
+    void deletingRootSoftDeletesItAndHidesItsReplyBranch() throws Exception {
+        var root = comment(course, owner, null, false);
+        var reply = comment(course, otherLearner, root.getId(), false);
+        mvc.perform(as(delete(url() + "/" + root.getId()), owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.deleted").value(true));
+        assertNotNull(jdbc.queryForObject(
+                "SELECT deleted_at FROM course_comments WHERE id = ?", Timestamp.class, root.getId()));
+        assertNull(jdbc.queryForObject(
+                "SELECT deleted_at FROM course_comments WHERE id = ?", Timestamp.class, reply.getId()));
+        mvc.perform(get(url()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements").value(0));
+        mvc.perform(get(url() + "/" + root.getId() + "/replies"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingReplyKeepsItsRootAndSiblingVisible() throws Exception {
+        var root = comment(course, owner, null, false);
+        var mine = comment(course, owner, root.getId(), false);
+        var sibling = comment(course, otherLearner, root.getId(), false);
+        mvc.perform(as(delete(url() + "/" + mine.getId()), owner))
+                .andExpect(status().isOk());
+        mvc.perform(get(url()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements").value(1));
+        mvc.perform(get(url() + "/" + root.getId() + "/replies"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements").value(1))
+                .andExpect(jsonPath("$.result.content[0].id").value(sibling.getId().toString()));
+    }
+
+    @Test
+    void otherEnrolledLearnerCannotEditOrDeleteAuthorsComment() throws Exception {
+        var root = comment(course, owner, null, false);
+        mvc.perform(as(patch(url() + "/" + root.getId()), otherLearner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Unauthorized edit")))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(delete(url() + "/" + root.getId()), otherLearner))
+                .andExpect(status().isForbidden());
+        assertUnchanged(root);
+    }
+
+    @Test
+    void learnerWithoutEnrollmentCannotWriteEvenToOwnComment() throws Exception {
+        assertWritesForbidden(unenrolled);
+    }
+
+    @Test
+    void revokedEnrollmentCannotWriteEvenToOwnComment() throws Exception {
+        assertWritesForbidden(revoked);
+    }
+
+    @Test
+    void blockedLearnerCannotWriteDespiteActiveEnrollment() throws Exception {
+        assertWritesForbidden(blocked);
+    }
+
+    @Test
+    void administratorHasNoCourseCommentAuthorOverride() throws Exception {
+        assertWritesForbidden(admin);
+    }
+
+    @Test
+    void parentFromAnotherCourseIsRejectedWithBadRequest() throws Exception {
+        var root = comment(otherCourse, owner, null, false);
+        mvc.perform(as(post(url()), owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(replyBody(root.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void replyingToAReplyIsRejectedWithBadRequest() throws Exception {
+        var root = comment(course, owner, null, false);
+        var reply = comment(course, otherLearner, root.getId(), false);
+        mvc.perform(as(post(url()), owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(replyBody(reply.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deletedRootCannotReceiveNewReplies() throws Exception {
+        var root = comment(course, owner, null, true);
+        mvc.perform(as(post(url()), owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(replyBody(root.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void replyUnderDeletedRootCannotBeEditedOrDeleted() throws Exception {
+        var root = comment(course, owner, null, true);
+        var reply = comment(course, owner, root.getId(), false);
+        mvc.perform(as(patch(url() + "/" + reply.getId()), owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(contentBody("Hidden edit")))
+                .andExpect(status().isNotFound());
+        mvc.perform(as(delete(url() + "/" + reply.getId()), owner))
+                .andExpect(status().isNotFound());
+        assertUnchanged(reply);
+    }
+
+    @Test
+    void controllerValidatesContentOnCreateAndUpdate() throws Exception {
+        var root = comment(course, owner, null, false);
+        String[] values = {null, "", "   ", "x".repeat(2001)};
+        for (String value : values) {
+            mvc.perform(as(post(url()), owner)
+                            .contentType(MediaType.APPLICATION_JSON).content(contentBody(value)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.result.fieldErrors.content").exists());
+            mvc.perform(as(patch(url() + "/" + root.getId()), owner)
+                            .contentType(MediaType.APPLICATION_JSON).content(contentBody(value)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.result.fieldErrors.content").exists());
+        }
+        assertUnchanged(root);
+    }
+
+    @Test
+    void malformedOrUnknownPrincipalIsNotAuthenticated() throws Exception {
+        mvc.perform(post(url()).principal(() -> "not-a-user-id")
+                        .contentType(MediaType.APPLICATION_JSON).content(contentBody("Content")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(as(post(url()), UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(contentBody("Content")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private void assertWritesForbidden(UUID actor) throws Exception {
+        var root = comment(course, actor, null, false);
+        mvc.perform(as(post(url()), actor)
+                        .contentType(MediaType.APPLICATION_JSON).content(contentBody("New comment")))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(patch(url() + "/" + root.getId()), actor)
+                        .contentType(MediaType.APPLICATION_JSON).content(contentBody("Changed")))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(delete(url() + "/" + root.getId()), actor))
+                .andExpect(status().isForbidden());
+        assertUnchanged(root);
+    }
+
+    private void assertUnchanged(CourseComment comment) {
+        assertEquals("Original content", jdbc.queryForObject(
+                "SELECT content FROM course_comments WHERE id = ?", String.class, comment.getId()));
+        assertNull(jdbc.queryForObject(
+                "SELECT deleted_at FROM course_comments WHERE id = ?", Timestamp.class, comment.getId()));
+    }
+
+    private UUID addUser(String role, String accountStatus) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO users (id, email, password_hash, display_name, role, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, id, id + "@eh010-test.invalid", "TRANSACTIONAL_FIXTURE_NOT_A_LOGIN",
+                "EH010 transactional author", role, accountStatus);
+        return id;
+    }
+
+    private void addCourse(UUID id, UUID category) {
+        jdbc.update("""
+                INSERT INTO courses (id, category_id, title, slug, type, price)
+                VALUES (?, ?, ?, ?, 'FREE', 0)
+                """, id, category, "EH010 transactional course", "eh010-test-" + id);
+    }
+
+    private void enroll(UUID user, String enrollmentStatus) {
+        Timestamp revokedAt = "REVOKED".equals(enrollmentStatus)
+                ? Timestamp.from(Instant.now()) : null;
+        jdbc.update("""
+                INSERT INTO enrollments (id, user_id, course_id, source, status, revoked_at)
+                VALUES (?, ?, ?, 'FREE', ?, ?)
+                """, UUID.randomUUID(), user, course, enrollmentStatus, revokedAt);
+    }
+
+    private CourseComment comment(UUID courseId, UUID author, UUID parent, boolean deleted) {
+        return repository.saveAndFlush(CourseComment.builder()
+                .courseId(courseId).authorId(author).parentId(parent)
+                .content("Original content").deletedAt(deleted ? Instant.now() : null).build());
+    }
+
+    private String url() {
+        return "/api/v1/courses/" + course + "/comments";
+    }
+
+    private static MockHttpServletRequestBuilder as(
+            MockHttpServletRequestBuilder request, UUID actor) {
+        return request.principal(() -> actor.toString());
+    }
+
+    private static String contentBody(String value) {
+        // Test inputs are deliberately only ASCII letters/spaces or null.
+        return "{\"content\":" + (value == null ? "null" : "\"" + value + "\"") + "}";
+    }
+
+    private static String replyBody(UUID parentId) {
+        return "{\"content\":\"Reply content\",\"parentId\":\"" + parentId + "\"}";
+    }
+}
