@@ -21,6 +21,21 @@ public enum ErrorCode {
             1102,
             "Bạn không có quyền thao tác thông báo này",
             HttpStatus.FORBIDDEN
+    ),
+    COURSE_NOT_FOUND(
+            404,
+            "Không tìm thấy khóa học",
+            HttpStatus.NOT_FOUND
+    ),
+    LEARNER_ACCESS_DENIED(
+            403,
+            "Tài khoản không có quyền ghi danh",
+            HttpStatus.FORBIDDEN
+    ),
+    FREE_ENROLLMENT_NOT_ALLOWED(
+            409,
+            "Không thể ghi danh miễn phí khóa học này",
+            HttpStatus.CONFLICT
     );
     private final int code;
     private final String message;
