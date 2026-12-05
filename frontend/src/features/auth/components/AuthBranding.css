@@ -1,0 +1,139 @@
+.login-page .tech-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: 1 0 220px;
+  width: 100%;
+  min-height: 220px;
+  padding: 18px 18px 26px;
+}
+.login-page .tech-terminal {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  border: 1px solid #99bfff40;
+  border-radius: 12px;
+  background: #092252;
+  box-shadow: 0 12px 28px #001a4933;
+  animation: terminal-drift 7s ease-in-out infinite;
+}
+.login-page .terminal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #ffffff12;
+}
+.login-page .terminal-toolbar > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #ff9f9f;
+}
+.login-page .terminal-toolbar > span:nth-child(2) {
+  background: #f5d789;
+}
+.login-page .terminal-toolbar > span:nth-child(3) {
+  background: #8ce3c4;
+}
+.login-page .terminal-toolbar small {
+  margin-left: auto;
+  color: #9db7df;
+  font:
+    11px/16px ui-monospace,
+    Consolas,
+    monospace;
+}
+.login-page .terminal-code {
+  padding: 16px 18px;
+  color: #e0ebff;
+  font:
+    13px/1.7 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: nowrap;
+}
+.login-page .code-comment {
+  color: #95aed1;
+  font-size: 11px;
+}
+.login-page .code-purple {
+  color: #c5b2ff;
+}
+.login-page .code-mint,
+.login-page .terminal-prompt {
+  color: #8ce8ce;
+}
+.login-page .terminal-cursor {
+  display: inline-block;
+  vertical-align: middle;
+  width: 5px;
+  height: 11px;
+  margin-left: 4px;
+  background: #8ce8ce;
+  animation: terminal-blink 1.2s steps(2, start) infinite;
+}
+.login-page .tech-chip {
+  position: absolute;
+  z-index: 2;
+  padding: 8px 12px;
+  border: 1px solid #abd3ff44;
+  border-radius: 9px;
+  background: #214886;
+  color: #e5eeff;
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+  box-shadow: 0 5px 15px #00183f26;
+  animation: chip-drift 6s ease-in-out infinite;
+}
+.login-page .tech-chip-cloud {
+  top: 5px;
+  right: 0;
+}
+.login-page .tech-chip-code {
+  bottom: 2px;
+  left: 0;
+  color: #a4efdb;
+  animation-delay: -3s;
+}
+.login-page .tech-orbit {
+  position: absolute;
+  z-index: -1;
+  width: 210px;
+  height: 210px;
+  border: 1px solid #ffffff0d;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.login-page .tech-orbit-two {
+  width: 270px;
+  height: 270px;
+  border-style: dashed;
+}
+@keyframes terminal-drift {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(0);
+  }
+}
+@keyframes chip-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-5px);
+  }
+}
+@keyframes terminal-blink {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,456 @@
+.catalog-main {
+  padding-block: 22px 72px;
+}
+.catalog-breadcrumb {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: #75819a;
+  font-size: 13px;
+}
+.catalog-breadcrumb a {
+  color: #365b91;
+  text-decoration: none;
+}
+.catalog-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  overflow: hidden;
+  position: relative;
+  padding: 34px 42px;
+  border-radius: 20px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 95% 20%, #487fd4, transparent 65%),
+    linear-gradient(120deg, #002579, #1b43af);
+  box-shadow: 0 12px 28px #193b8c18;
+}
+.catalog-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 30px;
+  background: #ffffff1c;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.catalog-banner h1 {
+  margin: 16px 0 12px;
+  font-family: "Hanken Grotesk", sans-serif;
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.28;
+  letter-spacing: -0.6px;
+}
+.catalog-banner p {
+  max-width: 620px;
+  margin: 0 0 22px;
+  color: #d8e6ff;
+  line-height: 1.8;
+}
+.catalog-banner .home-button {
+  gap: 12px;
+  background: white;
+  color: #00288e;
+}
+.catalog-banner-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 240px;
+  height: 200px;
+  color: #e3f5ff;
+}
+.catalog-banner-art > svg {
+  animation: catalog-float 5s ease-in-out infinite;
+}
+.catalog-art-label {
+  margin-top: 18px;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+.catalog-orbit {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border: 1px solid #ffffff26;
+  border-radius: 50%;
+}
+.catalog-orbit::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: 22px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #76e9da;
+  box-shadow: 0 0 20px #76e9da99;
+}
+.catalog-orbit-two {
+  width: 270px;
+  height: 270px;
+  animation: catalog-orbit 24s linear infinite;
+}
+.catalog-search-panel {
+  margin-block: 28px;
+  padding: 20px;
+  border: 1px solid #eaf0fa;
+  border-radius: 16px;
+  background: white;
+}
+.catalog-search-form {
+  display: flex;
+  gap: 12px;
+}
+.catalog-search-input {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  padding-inline: 16px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: #f0f4ff;
+  color: #718099;
+}
+.catalog-search-input:focus-within {
+  border-color: #5582d5;
+}
+.catalog-search-input input {
+  width: 100%;
+  min-width: 0;
+  padding-block: 13px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #19345b;
+  font-size: 14px;
+}
+.catalog-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.catalog-categories button {
+  padding: 8px 17px;
+  border: 1px solid transparent;
+  border-radius: 30px;
+  color: #51617c;
+  background: #f0f4ff;
+  font-size: 13px;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+.catalog-categories button[aria-pressed="true"] {
+  background: #00288e;
+  color: white;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.catalog-filters {
+  position: sticky;
+  top: 88px;
+  padding: 22px 20px;
+  border: 1px solid #eaf0fa;
+  border-radius: 16px;
+  background: white;
+}
+.catalog-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.catalog-page .catalog-filter-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+.catalog-filter-heading .home-text-button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.catalog-filters fieldset {
+  min-width: 0;
+  margin: 26px 0 0;
+  padding: 0;
+  border: 0;
+}
+.catalog-filters legend {
+  margin-bottom: 14px;
+  color: #6b7890;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.catalog-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.catalog-radio input {
+  accent-color: #00288e;
+  width: 16px;
+  height: 16px;
+}
+.catalog-price-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: #66748a;
+  font-size: 12px;
+}
+.catalog-price-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dde5f3;
+  border-radius: 8px;
+  background: #fcfdff;
+  color: #1b3659;
+  font-size: 14px;
+}
+.catalog-page .catalog-apply {
+  width: 100%;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+.catalog-error {
+  color: #bd3045;
+  font-size: 12px;
+}
+.catalog-filter-note {
+  margin-top: 26px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #edf6f7;
+  color: #25656a;
+  font-size: 12px;
+}
+.catalog-filter-note p {
+  margin: 7px 0 0;
+  line-height: 1.8;
+}
+.catalog-results {
+  min-width: 0;
+  scroll-margin-top: 88px;
+}
+.catalog-results-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.catalog-page .catalog-results-top h2 {
+  margin: 0;
+  font-size: 25px;
+}
+.catalog-results-top h2 span {
+  display: inline-block;
+  padding: 2px 9px;
+  vertical-align: middle;
+  border-radius: 20px;
+  background: #e3ecff;
+  color: #00288e;
+  font:
+    600 12px/20px "Inter",
+    sans-serif;
+}
+.catalog-results-top p {
+  margin: 8px 0 0;
+  color: #7b869a;
+  font-size: 12px;
+}
+.catalog-sort {
+  display: grid;
+  gap: 4px;
+  color: #6a7890;
+  font-size: 11px;
+}
+.catalog-sort select {
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #e0e7f5;
+  border-radius: 8px;
+  background: white;
+  color: #2e4567;
+  font-size: 12px;
+}
+.catalog-results > .home-preview-label {
+  margin: 12px 0 18px;
+}
+.catalog-course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.catalog-course-grid .home-course-body {
+  padding: 18px;
+}
+.catalog-course-grid .home-course-meta {
+  flex-wrap: wrap;
+  font-size: 10px;
+}
+.catalog-course-grid .home-course-bottom {
+  flex-wrap: wrap;
+}
+.catalog-course-grid .home-course-body h3 {
+  font-size: 17px;
+  line-height: 25px;
+}
+.catalog-pagination {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+.catalog-pagination button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid #e2e9f6;
+  border-radius: 9px;
+  background: white;
+  color: #304d75;
+}
+.catalog-pagination button[aria-current="page"] {
+  background: #00288e;
+  border-color: #00288e;
+  color: white;
+}
+@keyframes catalog-float {
+  50% {
+    transform: translateY(-10px) rotate(-4deg);
+  }
+}
+@keyframes catalog-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1200px) {
+  .catalog-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .catalog-course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .catalog-layout {
+    grid-template-columns: 1fr;
+  }
+  .catalog-filters {
+    position: static;
+  }
+  .catalog-filters form fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+  .catalog-filters form legend,
+  .catalog-error,
+  .catalog-apply {
+    grid-column: 1 / -1;
+  }
+  .catalog-filter-note {
+    display: none;
+  }
+  .catalog-banner {
+    padding: 28px;
+  }
+  .catalog-banner-art {
+    width: 150px;
+  }
+  .catalog-orbit {
+    width: 150px;
+    height: 150px;
+  }
+  .catalog-orbit-two {
+    width: 210px;
+    height: 210px;
+  }
+}
+@media (max-width: 560px) {
+  .catalog-main {
+    padding-block: 18px 42px;
+  }
+  .catalog-banner {
+    padding: 26px 22px;
+  }
+  .catalog-banner-art {
+    display: none;
+  }
+  .catalog-banner h1 {
+    font-size: 28px;
+  }
+  .catalog-banner p {
+    font-size: 14px;
+  }
+  .catalog-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+  .catalog-course-grid {
+    grid-template-columns: 1fr;
+  }
+  .catalog-search-panel {
+    padding: 14px;
+  }
+  .catalog-search-form {
+    flex-wrap: wrap;
+  }
+  .catalog-search-input {
+    flex-basis: 100%;
+  }
+  .catalog-search-form > button {
+    width: 100%;
+  }
+  .catalog-categories {
+    gap: 8px;
+  }
+  .catalog-categories button {
+    font-size: 12px;
+    padding-inline: 12px;
+  }
+  .catalog-results-top {
+    flex-direction: column;
+  }
+  .catalog-sort {
+    width: 100%;
+  }
+  .catalog-course-grid .home-course-meta {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-banner-art > svg,
+  .catalog-orbit-two {
+    animation: none;
+  }
+}
