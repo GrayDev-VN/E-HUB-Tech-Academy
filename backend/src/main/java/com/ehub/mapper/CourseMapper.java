@@ -11,6 +11,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
+import com.ehub.dto.CourseSummary;
 
 @Mapper(componentModel = "spring")
 public interface CourseMapper {
@@ -50,5 +51,17 @@ public interface CourseMapper {
                 toVideoResponse(video),                    // Gọi hàm map video ở trên
                 course.getCreatedAt(),
                 course.getUpdatedAt());
+    }
+
+    default CourseSummary toSummary(Course course) {
+        if (course == null) {
+            return null;
+        }
+        return CourseSummary.builder()
+                .id(course.getId())
+                .title(course.getTitle())
+                .type(course.getType() != null ? course.getType().name() : null)
+                .price(course.getPrice())
+                .build();
     }
 }
