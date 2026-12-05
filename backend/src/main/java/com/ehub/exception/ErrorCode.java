@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     CATEGORY_NOT_FOUND(
             9999,
-            "Slug not found",
+            "Danh mục không tồn tại",
             HttpStatus.NOT_FOUND
     ),
     CATEGORY_SLUG_ALREADY_EXISTS(
@@ -26,11 +26,6 @@ public enum ErrorCode {
             1001,
             "Data not conbined",
             HttpStatus.BAD_REQUEST
-    ),
-    COURSE_NOT_FOUND(
-            2101,
-            "Course does not exist",
-            HttpStatus.NOT_FOUND
     ),
     COURSE_SLUG_EXISTS(
             2102,
@@ -51,9 +46,32 @@ public enum ErrorCode {
             2202,
             "Unable to save file; please try again.",
             HttpStatus.BAD_GATEWAY      // 502: lỗi từ dịch vụ phía sau (MinIO)
+    ),
+    NOTIFICATION_NOT_FOUND(
+            1101,
+            "Thông báo không tồn tại",
+            HttpStatus.NOT_FOUND
+    ),
+    NOTIFICATION_ACCESS_DENIED(
+            1102,
+            "Bạn không có quyền thao tác thông báo này",
+            HttpStatus.FORBIDDEN
+    ),
+    COURSE_NOT_FOUND(
+            404,
+            "Không tìm thấy khóa học",
+            HttpStatus.NOT_FOUND
+    ),
+    LEARNER_ACCESS_DENIED(
+            403,
+            "Tài khoản không có quyền ghi danh",
+            HttpStatus.FORBIDDEN
+    ),
+    FREE_ENROLLMENT_NOT_ALLOWED(
+            409,
+            "Không thể ghi danh miễn phí khóa học này",
+            HttpStatus.CONFLICT
     );
-
-
     private final int code;
     private final String message;
     private final HttpStatus httpStatus;
