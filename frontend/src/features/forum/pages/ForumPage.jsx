@@ -1,0 +1,121 @@
+import { ArrowRight, MessagesSquare, Plus, SearchX } from "lucide-react";
+import ForumShell from "../components/ForumShell.jsx";
+import { ForumFilters, ForumGuidelines } from "../components/ForumSidebar.jsx";
+import ForumPostCard from "../components/ForumPostCard.jsx";
+import { forumUrl, readForumFilters, selectForumPosts } from "../utils/filters.js";
+export default function ForumPage({ workspace, search, onNavigate, onOpenAuth }) {
+  const filters = readForumFilters(search);
+  const result = selectForumPosts(workspace.posts, filters);
+  function update(next) {
+    onNavigate(forumUrl({ ...filters, ...next, page: next.page ?? 0 }), { scroll: false });
+  }
+  return (
+    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth} query={filters.q}>
+      <section className="forum-hero">
+        <div>
+          <span className="workspace-eyebrow">
+            <MessagesSquare size={14} />
+            CÙNG HỌC, CÙNG CHIA SẺ
+          </span>
+          <h1>
+            Diễn đàn tri thức.
+            <br />
+            <span>Mỗi câu hỏi, thêm một góc nhìn.</span>
+          </h1>
+          <p>
+            Thảo luận cách làm, gỡ một lỗi khó, chia sẻ điều bạn vừa hiểu. Bắt đầu từ câu hỏi của
+            bạn.
+          </p>
+        </div>
+        <a className="home-button home-button-primary" href="/forum/new">
+          <Plus size={17} />
+          Đặt câu hỏi kỹ thuật
+        </a>
+      </section>
+      <div className="forum-toolbar">
+        <div role="group" aria-label="Thứ tự bài viết">
+          <button
+            type="button"
+            aria-pressed={filters.sort === "newest"}
+            onClick={() => update({ sort: "newest" })}
+          >
+            Mới nhất
+          </button>
+          <button
+            type="button"
+            aria-pressed={filters.sort === "oldest"}
+            onClick={() => update({ sort: "oldest" })}
+          >
+            Cũ nhất
+          </button>
+        </div>
+        <p role="status">
+          {result.total} bài viết mẫu{filters.q ? ` cho “${filters.q}”` : ""}
+        </p>
+        {(filters.q || filters.topicId !== "all" || filters.tagId !== "all") && (
+          <button
+            type="button"
+            className="home-text-button"
+            onClick={() => onNavigate("/forum", { scroll: false })}
+          >
+            Xóa bộ lọc
+          </button>
+        )}
+      </div>
+      <div className="forum-layout">
+        <ForumFilters filters={filters} posts={workspace.posts} onChange={update} />
+        <section className="forum-feed" aria-label="Danh sách thảo luận">
+          {result.posts.length ? (
+            result.posts.map((post) => (
+              <ForumPostCard
+                key={post.id}
+                post={post}
+                replyCount={
+                  workspace.replies.filter((r) => r.scope === "forum" && r.targetId === post.id)
+                    .length
+                }
+                onTag={(tagId) => update({ tagId })}
+              />
+            ))
+          ) : (
+            <div className="workspace-empty workspace-panel">
+              <SearchX size={32} />
+              <h2>Chưa tìm thấy thảo luận phù hợp</h2>
+              <p>Thử từ khóa khác hoặc xóa bộ lọc nhé.</p>
+              <button
+                type="button"
+                className="home-button home-button-secondary"
+                onClick={() => onNavigate("/forum")}
+              >
+                Xem tất cả
+              </button>
+            </div>
+          )}
+          {result.totalPages > 1 && (
+            <nav className="workspace-pagination" aria-label="Phân trang diễn đàn">
+              <button
+                type="button"
+                disabled={result.page === 0}
+                onClick={() => update({ page: result.page - 1 })}
+              >
+                Trang trước
+              </button>
+              <span>
+                {result.page + 1} / {result.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={result.page + 1 === result.totalPages}
+                onClick={() => update({ page: result.page + 1 })}
+              >
+                Trang tiếp
+                <ArrowRight size={13} />
+              </button>
+            </nav>
+          )}
+        </section>
+        <ForumGuidelines />
+      </div>
+    </ForumShell>
+  );
+}
