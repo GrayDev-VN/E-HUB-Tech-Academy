@@ -15,3 +15,15 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update    # Hibernate tự tạo/cập nhật schema từ entity; không chạy SQL migration.
+
+  servlet:
+    multipart:
+      max-file-size: 7MB      # Mỗi file tối đa 7 MB; vượt giới hạn trả HTTP 413.
+      max-request-size: 8MB   # Toàn bộ request (video + metadata) tối đa 8 MB.
+
+app:
+    minio:
+      endpoint: "http://localhost:${MINIO_API_PORT:9000}" # Dia chi MinIO local trong Compose
+      access-key: "${MINIO_ROOT_USER}"    # Doc tu .env; khong ghi gia tri that vao yml
+      secret-key: "${MINIO_ROOT_PASSWORD}"
+      bucket: "${MINIO_BUCKET}"           # ehub-media

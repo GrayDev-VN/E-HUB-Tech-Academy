@@ -12,6 +12,51 @@ public enum ErrorCode {
             "Danh mục không tồn tại",
             HttpStatus.NOT_FOUND
     ),
+    CATEGORY_SLUG_ALREADY_EXISTS(
+            2001,
+            "Slug already exists",
+            HttpStatus.CONFLICT
+    ),
+    CATEGORY_HAS_COURSE(
+            2002,
+            "Category has course, not delete",
+            HttpStatus.CONFLICT
+    ),
+    VALIDATION_FAILED(
+            1001,
+            "Dữ liệu yêu cầu không hợp lệ.",
+            HttpStatus.BAD_REQUEST
+    ),
+    INTERNAL_ERROR(
+            1002,
+            "Có lỗi hệ thống, vui lòng thử lại sau.",
+            HttpStatus.INTERNAL_SERVER_ERROR
+    ),
+    MEDIA_UPLOAD_TOO_LARGE(
+            2203,
+            "Tệp hoặc tổng dung lượng yêu cầu vượt giới hạn upload cho phép.",
+            HttpStatus.PAYLOAD_TOO_LARGE
+    ),
+    COURSE_SLUG_EXISTS(
+            2102,
+            "Course slug already exists",
+            HttpStatus.CONFLICT
+    ),
+    COURSE_IN_USE(
+            2103,
+            "Course already has students or orders and cannot be deleted.",
+            HttpStatus.CONFLICT
+    ),
+    INVALID_VIDEO_FILE(
+            2201,
+            "Invalid video; only .mp4 or .webm files are accepted.",
+            HttpStatus.BAD_REQUEST
+    ),
+    MEDIA_UPLOAD_FAILED(
+            2202,
+            "Unable to save file; please try again.",
+            HttpStatus.BAD_GATEWAY      // 502: lỗi từ dịch vụ phía sau (MinIO)
+    ),
     NOTIFICATION_NOT_FOUND(
             1101,
             "Thông báo không tồn tại",
