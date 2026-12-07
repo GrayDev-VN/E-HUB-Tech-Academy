@@ -25,7 +25,7 @@ public class Category {
     @Column(name = "slug", nullable = false, unique = true, length = 255)
     private String slug;
 
-    @Column(name = "create_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private Instant createdAt;
 

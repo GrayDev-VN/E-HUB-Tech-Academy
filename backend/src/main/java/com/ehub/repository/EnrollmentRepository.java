@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
+    boolean existsByCourseId(UUID courseId);
+
     Optional<Enrollment> findByUserIdAndCourseId(UUID userId, UUID courseId);
 
     Page<Enrollment> findByUserIdAndStatus(

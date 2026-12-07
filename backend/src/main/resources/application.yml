@@ -18,8 +18,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 7MB      # Mot file toi da 500MB; vuot -> MaxUploadSizeExceededException
-      max-request-size: 8MB   # Request (video + metadata) toi da 510MB
+      max-file-size: 7MB      # Mỗi file tối đa 7 MB; vượt giới hạn trả HTTP 413.
+      max-request-size: 8MB   # Toàn bộ request (video + metadata) tối đa 8 MB.
 
 app:
     minio:

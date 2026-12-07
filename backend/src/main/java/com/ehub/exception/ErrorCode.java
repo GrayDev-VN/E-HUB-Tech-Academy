@@ -24,8 +24,18 @@ public enum ErrorCode {
     ),
     VALIDATION_FAILED(
             1001,
-            "Data not conbined",
+            "Dữ liệu yêu cầu không hợp lệ.",
             HttpStatus.BAD_REQUEST
+    ),
+    INTERNAL_ERROR(
+            1002,
+            "Có lỗi hệ thống, vui lòng thử lại sau.",
+            HttpStatus.INTERNAL_SERVER_ERROR
+    ),
+    MEDIA_UPLOAD_TOO_LARGE(
+            2203,
+            "Tệp hoặc tổng dung lượng yêu cầu vượt giới hạn upload cho phép.",
+            HttpStatus.PAYLOAD_TOO_LARGE
     ),
     COURSE_SLUG_EXISTS(
             2102,

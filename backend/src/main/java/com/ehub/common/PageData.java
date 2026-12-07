@@ -20,4 +20,3 @@ public record PageData<T> (
                 page.getTotalPages());
     }
 }
-

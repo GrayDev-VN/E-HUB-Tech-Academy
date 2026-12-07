@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface CourseService {
 
-    AdminCourseResponse create(CreateCourseRequest request, MultipartFile video); 
+    AdminCourseResponse create(CreateCourseRequest request, MultipartFile video);
 
     AdminCourseResponse getById(UUID id);
 

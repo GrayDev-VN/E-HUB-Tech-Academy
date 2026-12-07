@@ -14,6 +14,7 @@ import com.ehub.mapper.CourseMapper;
 import com.ehub.repository.CategoryRepository;
 import com.ehub.repository.CourseRepository;
 import com.ehub.repository.CourseVideoRepository;
+import com.ehub.repository.EnrollmentRepository;
 import com.ehub.service.CourseService;
 import com.ehub.service.MediaStorageService;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
 
     private final CourseRepository courseRepository;
     private final CourseVideoRepository courseVideoRepository;
+    private final EnrollmentRepository enrollmentRepository;
     private final CategoryRepository categoryRepository;   // Category cũng thuộc Catalog (của bạn) nên dùng trực tiếp được
     private final CourseMapper courseMapper;
     private final MediaStorageService mediaStorageService;
@@ -185,6 +187,10 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     @Override
     public void delete(UUID id) {
         Course course = findCourse(id);
+        // Enrollment dùng UUID, nên DB tạo từ entity có thể chưa có FK tới course.
+        if (enrollmentRepository.existsByCourseId(id)) {
+            throw new BaseException(ErrorCode.COURSE_IN_USE);
+        }
         List<CourseVideo> videos = courseVideoRepository.findByCourseId(id);
         List<String> objectKeys = new ArrayList<>(
                 videos.stream().map(CourseVideo::getObjectKey).toList());
