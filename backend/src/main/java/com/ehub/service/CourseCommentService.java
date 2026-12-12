@@ -134,7 +134,7 @@ public class CourseCommentService {
 
     private String validContent(String value) {
         String content = value == null ? "" : value.trim();
-        if (content.isEmpty() || content.length() > 2000) {
+        if (content.isBlank() || content.length() > 2000) {
             throw new BaseException(ErrorCode.COMMENT_CONTENT_INVALID);
         }
         return content;

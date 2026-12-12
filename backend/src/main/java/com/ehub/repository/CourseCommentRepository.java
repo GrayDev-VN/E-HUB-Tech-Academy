@@ -92,6 +92,7 @@ public interface CourseCommentRepository extends JpaRepository<CourseComment, UU
             SELECT EXISTS (
                 SELECT 1 FROM enrollments
                 WHERE user_id = :userId AND course_id = :courseId AND status = 'ACTIVE'
+                  AND source IN ('FREE', 'PURCHASE')
             )
             """, nativeQuery = true)
     boolean hasActiveEnrollment(@Param("userId") UUID userId,

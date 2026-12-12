@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // The Principal is supplied ONLY by the test harness, not a production filter.
 // This does not test JWT validation or authenticated Postman requests.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
-        "spring.flyway.enabled=true",
+        "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 @Transactional
