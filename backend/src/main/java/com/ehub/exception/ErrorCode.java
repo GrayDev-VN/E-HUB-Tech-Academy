@@ -81,6 +81,16 @@ public enum ErrorCode {
             409,
             "Không thể ghi danh miễn phí khóa học này",
             HttpStatus.CONFLICT
+    ),
+    LEARNING_ACCESS_DENIED(
+            2301,
+            "Bạn cần có ghi danh đang hoạt động để truy cập nội dung khóa học.",
+            HttpStatus.FORBIDDEN
+    ),
+    COURSE_VIDEO_NOT_FOUND(
+            2302,
+            "Không tìm thấy video khóa học.",
+            HttpStatus.NOT_FOUND
     );
     private final int code;
     private final String message;

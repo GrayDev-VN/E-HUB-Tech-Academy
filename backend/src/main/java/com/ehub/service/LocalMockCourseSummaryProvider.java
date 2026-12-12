@@ -1,6 +1,7 @@
 package com.ehub.service;
 
 import com.ehub.dto.CourseSummary;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -10,6 +11,7 @@ import java.util.UUID;
 
 @Component
 @Profile("local")
+@Primary
 public class LocalMockCourseSummaryProvider implements CourseSummaryProvider {
     public static final UUID LOCAL_FREE_COURSE_ID =
             UUID.fromString("00000000-0000-4000-8000-000000000002");
