@@ -1,5 +1,10 @@
 package com.ehub.community;
 
+import com.ehub.dto.LearnerContext;
+import com.ehub.exception.ErrorCode;
+import com.ehub.service.CurrentLearnerProvider;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.Mockito.when;
 import com.ehub.entity.CourseComment;
 import com.ehub.repository.CourseCommentRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Real Spring controller/service/repository and PostgreSQL, mock servlet requests.
-// The Principal is supplied ONLY by the test harness, not a production filter.
+// The shared learner provider is mocked for each test.
 // This does not test JWT validation or authenticated Postman requests.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
         "spring.flyway.enabled=false",
@@ -37,6 +42,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @Transactional
 class CourseCommentWriteIntegrationTest {
+    @MockitoBean
+    private CurrentLearnerProvider currentLearnerProvider;
 
     @Autowired
     private WebApplicationContext context;
@@ -158,7 +165,7 @@ class CourseCommentWriteIntegrationTest {
         mvc.perform(get(url() + "/" + root.getId() + "/replies"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.totalElements").value(1))
-                .andExpect(jsonPath("$.result.content[0].id").value(sibling.getId().toString()));
+                .andExpect(jsonPath("$.result.items[0].id").value(sibling.getId().toString()));
     }
 
     @Test
@@ -238,18 +245,18 @@ class CourseCommentWriteIntegrationTest {
             mvc.perform(as(post(url()), owner)
                             .contentType(MediaType.APPLICATION_JSON).content(contentBody(value)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.result.fieldErrors.content").exists());
+                    .andExpect(jsonPath("$.code").value(ErrorCode.VALIDATION_FAILED.getCode()));
             mvc.perform(as(patch(url() + "/" + root.getId()), owner)
                             .contentType(MediaType.APPLICATION_JSON).content(contentBody(value)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.result.fieldErrors.content").exists());
+                    .andExpect(jsonPath("$.code").value(ErrorCode.VALIDATION_FAILED.getCode()));
         }
         assertUnchanged(root);
     }
 
     @Test
-    void malformedOrUnknownPrincipalIsNotAuthenticated() throws Exception {
-        mvc.perform(post(url()).principal(() -> "not-a-user-id")
+    void missingOrUnknownLearnerIsNotAuthenticated() throws Exception {
+        mvc.perform(post(url())
                         .contentType(MediaType.APPLICATION_JSON).content(contentBody("Content")))
                 .andExpect(status().isUnauthorized());
         mvc.perform(as(post(url()), UUID.randomUUID())
@@ -313,9 +320,11 @@ class CourseCommentWriteIntegrationTest {
         return "/api/v1/courses/" + course + "/comments";
     }
 
-    private static MockHttpServletRequestBuilder as(
+    private MockHttpServletRequestBuilder as(
             MockHttpServletRequestBuilder request, UUID actor) {
-        return request.principal(() -> actor.toString());
+        when(currentLearnerProvider.getCurrentLearner()).thenReturn(
+                LearnerContext.builder().userId(actor).role("LEARNER").status("ACTIVE").build());
+        return request;
     }
 
     private static String contentBody(String value) {

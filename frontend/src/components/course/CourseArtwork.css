@@ -1,0 +1,6 @@
+/* artwork styles: scoped ownership; responsive rules stay with their component. */
+.course-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+}

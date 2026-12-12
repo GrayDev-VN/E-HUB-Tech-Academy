@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
+import com.ehub.service.CurrentLearnerProvider;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,6 +24,7 @@ import java.util.UUID;
 public class CourseCommentController {
 
     private final CourseCommentService service;
+    private final CurrentLearnerProvider currentLearnerProvider;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageData<CommentResponse>>> listRoots(
@@ -46,9 +47,8 @@ public class CourseCommentController {
     @PostMapping
     public ResponseEntity<ApiResponse<CommentResponse>> create(
             @PathVariable UUID courseId,
-            Principal principal,
             @Valid @RequestBody CreateCommentRequest request) {
-        CommentResponse result = service.create(courseId, actorId(principal), request);
+        CommentResponse result = service.create(courseId, actorId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(result));
     }
 
@@ -56,31 +56,27 @@ public class CourseCommentController {
     public ResponseEntity<ApiResponse<CommentResponse>> update(
             @PathVariable UUID courseId,
             @PathVariable UUID commentId,
-            Principal principal,
             @Valid @RequestBody UpdateCommentRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                service.update(courseId, commentId, actorId(principal), request)));
+                service.update(courseId, commentId, actorId(), request)));
     }
 
     @DeleteMapping("/{commentId}")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> delete(
             @PathVariable UUID courseId,
-            @PathVariable UUID commentId,
-            Principal principal) {
-        service.delete(courseId, commentId, actorId(principal));
+            @PathVariable UUID commentId) {
+        service.delete(courseId, commentId, actorId());
         return ResponseEntity.ok(ApiResponse.success(Map.of("deleted", true)));
     }
 
-    // The shared JWT layer must supply a verified principal whose name is sub=userId.
-    // No identity is read from a client-supplied userId/authorId/header.
-    private UUID actorId(Principal principal) {
-        if (principal == null || principal.getName() == null) {
+    private UUID actorId() {
+        var learner = currentLearnerProvider.getCurrentLearner();
+        if (learner == null || learner.getUserId() == null) {
             throw new BaseException(ErrorCode.COMMENT_AUTH_REQUIRED);
         }
-        try {
-            return UUID.fromString(principal.getName());
-        } catch (IllegalArgumentException exception) {
-            throw new BaseException(ErrorCode.COMMENT_AUTH_REQUIRED);
+        if (!"LEARNER".equals(learner.getRole()) || !"ACTIVE".equals(learner.getStatus())) {
+            throw new BaseException(ErrorCode.COMMENT_ACCESS_DENIED);
         }
+        return learner.getUserId();
     }
 }
