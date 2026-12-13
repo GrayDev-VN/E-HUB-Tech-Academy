@@ -1,5 +1,11 @@
 import Dialog from "./Dialog.jsx";
-export default function ConfirmActionDialog({ title, description, onConfirm, onClose }) {
+export default function ConfirmActionDialog({
+  title,
+  description,
+  onConfirm,
+  onClose,
+  confirmLabel = "Xóa nội dung mẫu",
+}) {
   return (
     <Dialog label={title} className="workspace-confirm-dialog" onClose={onClose}>
       <div className="workspace-confirm-content">
@@ -10,7 +16,7 @@ export default function ConfirmActionDialog({ title, description, onConfirm, onC
             Giữ lại
           </button>
           <button type="button" className="home-button workspace-danger" onClick={onConfirm}>
-            Xóa nội dung mẫu
+            {confirmLabel}
           </button>
         </div>
       </div>

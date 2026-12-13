@@ -4,8 +4,14 @@ import MarkdownEditor from "@/components/editor/MarkdownEditor.jsx";
 import SafeMarkdown from "@/components/editor/SafeMarkdown.jsx";
 import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
 import { timeLabel } from "@/lib/dateTime.js";
+import useCourseComments from "./useCourseComments.js";
 import { validateContent } from "@/lib/validation.js";
 export default function DiscussionThread({ workspace, scope, targetId }) {
+  const isCourse = scope === "course";
+  const remote = isCourse && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId);
+  const api = useCourseComments(targetId, remote);
+  workspace = remote ? api : workspace;
+  const maxLength = isCourse ? 2000 : 5000;
   const replies = workspace.replies.filter((r) => r.scope === scope && r.targetId === targetId);
   const [parent, setParent] = useState(null);
   const [content, setContent] = useState("");
@@ -19,28 +25,40 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
   const editor = useRef(null);
   const roots = replies.filter((r) => !r.parentId);
   const safePage = Math.min(page, Math.max(0, Math.ceil(roots.length / 5) - 1));
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    const message = validateContent(content);
+    const text = isCourse ? content.trim() : content;
+    const message = validateContent(text, maxLength);
     setError(message);
     if (message) {
       editor.current?.focus();
       return;
     }
-    workspace.addReply(scope, targetId, content, parent?.id);
+    try {
+      await workspace.addReply(scope, targetId, text, parent?.id);
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
     setContent("");
     setParent(null);
-    setFeedback("Đã thêm phản hồi mẫu trong phiên này.");
+    setFeedback(remote ? "Đã thêm phản hồi." : "Đã thêm phản hồi mẫu trong phiên này.");
     setPage(parent ? safePage : Math.floor(roots.length / 5));
   }
-  function edit(event, id) {
+  async function edit(event, id) {
     event.preventDefault();
-    const message = validateContent(editContent);
+    const text = isCourse ? editContent.trim() : editContent;
+    const message = validateContent(text, maxLength);
     setEditError(message);
     if (message) return;
-    workspace.editReply(id, editContent);
+    try {
+      await workspace.editReply(id, text);
+    } catch (e) {
+      setEditError(e.message);
+      return;
+    }
     setEditing(null);
-    setFeedback("Đã cập nhật phản hồi mẫu.");
+    setFeedback(remote ? "Đã cập nhật phản hồi." : "Đã cập nhật phản hồi mẫu.");
   }
   function renderReply(reply, nested = false) {
     return (
@@ -87,7 +105,8 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
                 setEditError("");
               }}
               error={editError}
-              maxLength={5000}
+              maxLength={maxLength}
+              trimForLength={isCourse}
               minRows={5}
             />
             <div className="workspace-form-actions">
@@ -128,7 +147,7 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
           <MessageCircle size={21} />
           Trao đổi &amp; phản hồi <span>{replies.length}</span>
         </h2>
-        <small>Dữ liệu mẫu</small>
+        <small>{remote ? "Bình luận khóa học" : "Dữ liệu mẫu"}</small>
       </div>
       {roots.length ? (
         roots.slice(safePage * 5, safePage * 5 + 5).map((r) => renderReply(r))
@@ -180,30 +199,42 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
           }}
           error={error}
           label="Nội dung phản hồi"
-          maxLength={5000}
+          maxLength={maxLength}
+          trimForLength={isCourse}
           minRows={6}
         />
         <div className="workspace-form-actions">
-          <span>Đăng dưới tài khoản mẫu của bạn.</span>
+          <span>{remote ? "Bình luận khóa học." : "Đăng dưới tài khoản mẫu của bạn."}</span>
           <button className="home-button home-button-primary" type="submit">
             <Send size={15} />
-            Gửi phản hồi mẫu
+            {remote ? "Gửi phản hồi" : "Gửi phản hồi mẫu"}
           </button>
         </div>
         <p role="status" className="workspace-feedback">
-          {feedback}
+          {api.error || feedback}
         </p>
       </form>
       {deleting && (
         <ConfirmActionDialog
           title="Xóa phản hồi này?"
-          description="Phản hồi con của nội dung này cũng sẽ bị xóa trong dữ liệu mẫu."
+          confirmLabel={remote ? "Xóa phản hồi" : undefined}
+          description={
+            remote
+              ? "Bình luận và nhánh trả lời sẽ được ẩn."
+              : "Phản hồi con của nội dung này cũng sẽ bị xóa trong dữ liệu mẫu."
+          }
           onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            workspace.deleteReply(deleting);
+          onConfirm={async () => {
+            try {
+              await workspace.deleteReply(deleting);
+            } catch (e) {
+              setError(e.message);
+              setDeleting(null);
+              return;
+            }
             setDeleting(null);
             if (parent?.id === deleting) setParent(null);
-            setFeedback("Đã xóa phản hồi mẫu.");
+            setFeedback(remote ? "Đã xóa phản hồi." : "Đã xóa phản hồi mẫu.");
           }}
         />
       )}

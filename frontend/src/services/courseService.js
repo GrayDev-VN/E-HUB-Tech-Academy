@@ -12,6 +12,8 @@ export function getFeaturedCourses() {
   return [...homeDemoCourses];
 }
 export function getCourseById(id) {
+  if (import.meta.env.VITE_PREVIEW_COURSE_ID && id === import.meta.env.VITE_PREVIEW_COURSE_ID)
+    return { ...catalogDemoCourses[0], id, title: "Khóa học" };
   return catalogDemoCourses.find((course) => course.id === id);
 }
 export function getRelatedCourses(id, limit = 3) {
@@ -23,7 +25,11 @@ export function getRelatedCourses(id, limit = 3) {
     : [];
 }
 export function getCourseVideos(id) {
-  return readVideos(id);
+  return readVideos(
+    import.meta.env.VITE_PREVIEW_COURSE_ID && id === import.meta.env.VITE_PREVIEW_COURSE_ID
+      ? catalogDemoCourses[0].id
+      : id,
+  );
 }
 export function getCoursePresentation(course) {
   return readPresentation(course);

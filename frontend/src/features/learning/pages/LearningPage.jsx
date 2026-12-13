@@ -88,7 +88,10 @@ export default function LearningPage({ course, search, workspace, onNavigate, on
       <div className="workspace-preview-notice">
         <div>
           <span>PHÒNG HỌC MẪU</span>Player được mô phỏng khi chưa có nguồn video. Ghi chú, đánh giá
-          và hỏi đáp chỉ giữ trong phiên này.
+          {import.meta.env.VITE_PREVIEW_COURSE_ID &&
+          course?.id === import.meta.env.VITE_PREVIEW_COURSE_ID
+            ? "chỉ giữ trong phiên này. Bình luận khóa học được lưu trên hệ thống."
+            : "và hỏi đáp chỉ giữ trong phiên này."}
         </div>
       </div>
       <main id="learning-content" tabIndex={-1}>
