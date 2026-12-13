@@ -6,10 +6,10 @@ import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
 import { getForumTags, getForumTopics } from "@/services/forumService.js";
 import { forumPostUrl } from "@/lib/routes.js";
 import { validatePost } from "../utils/validation.js";
-const forumTags = getForumTags();
-const forumTopics = getForumTopics();
 
 export default function ForumComposePage({ workspace, postId, onNavigate, onOpenAuth }) {
+  const forumTags = workspace.tags || getForumTags();
+  const forumTopics = workspace.topics || getForumTopics();
   const existing = workspace.posts.find((p) => p.id === postId);
   const canEdit = !postId || existing?.author.id === workspace.currentUser.id;
   const initial = existing || { title: "", content: "", topicId: "", tagIds: [] };
@@ -30,7 +30,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
       [field]: submitted ? validatePost(next, forumTopics, forumTags)[field] : undefined,
     }));
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setSubmitted(true);
     const nextErrors = validatePost(values, forumTopics, forumTags);
@@ -39,8 +39,12 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
-    const id = workspace.savePost(values, postId);
-    if (id) onNavigate(forumPostUrl(id));
+    try {
+      const id = await workspace.savePost(values, postId);
+      if (id) onNavigate(forumPostUrl(id));
+    } catch (e) {
+      setErrors((previous) => ({ ...previous, server: e.message }));
+    }
   }
   const checks = [
     values.title.trim().length >= 10,
@@ -49,7 +53,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
     values.tagIds.length > 0,
   ];
   return (
-    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+    <ForumShell live={workspace.live} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
       <nav className="workspace-breadcrumb">
         <a href="/forum">
           <ArrowLeft size={13} />
@@ -62,7 +66,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
         <div className="workspace-empty">
           <ShieldCheck size={34} />
           <h1>Không thể chỉnh sửa bài viết này.</h1>
-          <p>Bạn chỉ có thể chỉnh sửa nội dung của tài khoản mẫu của mình.</p>
+          <p>Bạn chỉ có thể chỉnh sửa bài viết của mình.</p>
           <a href="/forum" className="home-button home-button-primary">
             Về diễn đàn
           </a>
@@ -79,6 +83,11 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
           </section>
           <div className="forum-compose-layout">
             <form onSubmit={submit} noValidate>
+              {errors.server && (
+                <p className="workspace-error" role="alert">
+                  {errors.server}
+                </p>
+              )}
               <section className="workspace-panel">
                 <div className="workspace-section-heading">
                   <label htmlFor="post-title">Tiêu đề câu hỏi</label>
@@ -187,10 +196,14 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
                 >
                   Hủy bỏ
                 </button>
-                <span>Nội dung chỉ lưu trong phiên mẫu.</span>
+                <span>
+                  {workspace.live
+                    ? "Nội dung được lưu trên hệ thống."
+                    : "Nội dung chỉ lưu trong phiên mẫu."}
+                </span>
                 <button type="submit" className="home-button home-button-primary">
                   <Send size={15} />
-                  {postId ? "Lưu thay đổi" : "Đăng câu hỏi mẫu"}
+                  {postId ? "Lưu thay đổi" : workspace.live ? "Đăng câu hỏi" : "Đăng câu hỏi mẫu"}
                 </button>
               </div>
             </form>

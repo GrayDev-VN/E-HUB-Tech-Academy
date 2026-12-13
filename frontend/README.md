@@ -72,3 +72,11 @@ Khi đưa Vite SPA lên hosting, cấu hình fallback các đường dẫn front
 - Không phát sinh đăng nhập thật, ghi danh, giao dịch hoặc quyền học thật.
 - Mã QR, ngân hàng, voucher và biên lai là giao diện minh họa.
 - Việc kiểm tra tác giả ở frontend phục vụ bản mẫu; quyền truy cập thật phải được BE xác minh khi tích hợp.
+
+## Kết nối Forum
+
+Dùng biến môi trường tiến trình hoặc file .env.local của Vite để đặt VITE_FORUM_API_ENABLED=true và API_PROXY_TARGET trỏ đến backend local. Bỏ tùy chọn để giữ demo sẵn có. Các request dùng /api cùng origin, khi triển khai cần reverse proxy tương ứng.
+
+VITE_LOCAL_LEARNER_ID chỉ giúp UI hiển thị thao tác của người dùng mock local. Không đặt secret trong biến VITE_. Backend tự lấy danh tính từ CurrentLearnerProvider và kiểm tra trạng thái/quyền tác giả, không nhận danh tính từ payload/header tự khai. Auth/JWT thật và UI quản trị taxonomy cần cơ chế chung của nhóm.
+
+Forum dùng UUID từ API, phân trang/tìm kiếm/lọc trên server, tiêu đề 10–180 ký tự, nội dung 30–20000 và reply 1–5000 sau trim. Schema và fixture phục vụ kiểm tra ghi phải nằm trong database thử nghiệm riêng, Flyway tắt và ddl-auto=validate khi kiểm tra.

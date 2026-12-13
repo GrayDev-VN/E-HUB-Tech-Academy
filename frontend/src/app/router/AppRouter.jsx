@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import LoadingScreen from "@/components/ui/LoadingScreen.jsx";
+import useForumWorkspace from "@/features/forum/hooks/useForumWorkspace.js";
 import useDemoWorkspace from "@/app/providers/useDemoWorkspace.js";
 const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
 const CoursesPage = lazy(() => import("@/features/courses/pages/CoursesPage.jsx"));
@@ -32,7 +33,16 @@ function RouteFocus({ children, pathname }) {
   return <div ref={container}>{children}</div>;
 }
 export default function AppRouter({ route, course, location, navigate, onOpenAuth }) {
-  const workspace = useDemoWorkspace();
+  const demo = useDemoWorkspace();
+  const workspace = useForumWorkspace(route, location.search, demo);
+  if (workspace.loading) return <LoadingScreen />;
+  if (workspace.error)
+    return (
+      <div className="workspace-empty" role="alert">
+        {workspace.error}
+        <a href="/forum">Về diễn đàn</a>
+      </div>
+    );
   const props = { workspace, onNavigate: navigate, onOpenAuth };
   let page;
   switch (route.name) {

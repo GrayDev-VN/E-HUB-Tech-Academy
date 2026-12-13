@@ -9,14 +9,15 @@ import java.util.UUID;
 
 public record UpdatePostRequest(
 
-        @Size(min = 1, max = 180,
-                message = "Tiêu đề phải từ 1 đến 180 ký tự")
+        @Size(min = 10, max = 180,
+                message = "Tiêu đề phải từ 10 đến 180 ký tự")
         String title,
 
         @Pattern(
                 regexp = "(?s).*\\S.*",
                 message = "Nội dung không được để trống"
         )
+        @Size(min = 30, max = 20000, message = "Nội dung từ 30 đến 20000 ký tự")
         String content,
 
         UUID topicId,
@@ -26,6 +27,7 @@ public record UpdatePostRequest(
 ) {
 
     public UpdatePostRequest {
+        if (content != null) content = content.trim();
         if (title != null) {
             title = title.trim();
         }

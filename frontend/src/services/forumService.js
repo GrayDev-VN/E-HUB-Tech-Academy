@@ -17,3 +17,40 @@ export function getPreviewReplies() {
 export function getPreviewUser() {
   return DEMO_USER;
 }
+
+export async function forumRequest(path, method = "GET", body) {
+  const response = await fetch("/api/v1/forum" + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Không tải được diễn đàn");
+  return data.result;
+}
+export async function readForumPages(path) {
+  const items = [];
+  let page = 0,
+    totalPages = 1;
+  while (page < totalPages) {
+    const result = await forumRequest(path + "?page=" + page + "&size=100");
+    items.push(...result.items);
+    totalPages = result.totalPages;
+    page++;
+  }
+  return items;
+}
+function author(value) {
+  return { ...value, name: value.displayName, initials: value.displayName?.slice(0, 2) || "?" };
+}
+export function normalizeForumPost(post) {
+  return {
+    ...post,
+    topicId: post.topic.id,
+    tagIds: post.tags.map((t) => t.id),
+    author: author(post.author),
+  };
+}
+export function normalizeForumReply(reply) {
+  return { ...reply, scope: "forum", targetId: reply.postId, author: author(reply.author) };
+}

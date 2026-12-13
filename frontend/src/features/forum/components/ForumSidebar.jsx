@@ -3,7 +3,14 @@ import { getForumTags, getForumTopics } from "@/services/forumService.js";
 const forumTags = getForumTags();
 const forumTopics = getForumTopics();
 
-export function ForumFilters({ filters, posts, onChange }) {
+export function ForumFilters({
+  filters,
+  posts,
+  onChange,
+  topics = forumTopics,
+  tags = forumTags,
+  live,
+}) {
   return (
     <aside className="forum-left">
       <section className="workspace-panel">
@@ -12,7 +19,7 @@ export function ForumFilters({ filters, posts, onChange }) {
           Chuyên mục chính
         </h2>
         <div className="forum-topic-list">
-          {[{ id: "all", name: "Tất cả bài viết" }, ...forumTopics].map((topic) => (
+          {[{ id: "all", name: "Tất cả bài viết" }, ...topics].map((topic) => (
             <button
               key={topic.id}
               type="button"
@@ -20,9 +27,11 @@ export function ForumFilters({ filters, posts, onChange }) {
               onClick={() => onChange({ topicId: topic.id })}
             >
               <span>{topic.name}</span>
-              <small>
-                {posts.filter((p) => topic.id === "all" || p.topicId === topic.id).length}
-              </small>
+              {!live && (
+                <small>
+                  {posts.filter((p) => topic.id === "all" || p.topicId === topic.id).length}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -33,7 +42,7 @@ export function ForumFilters({ filters, posts, onChange }) {
           Thẻ công nghệ
         </h2>
         <div className="forum-tag-filter">
-          {forumTags.map((tag) => (
+          {tags.map((tag) => (
             <button
               key={tag.id}
               type="button"

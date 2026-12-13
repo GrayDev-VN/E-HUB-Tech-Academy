@@ -1,6 +1,8 @@
 package com.ehub.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.Instant;
@@ -29,6 +31,8 @@ public class ForumReply {
     private UUID authorId;
 
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
+    @NotBlank
+    @Size(max = 5000)
     private String content;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -42,6 +46,7 @@ public class ForumReply {
 
     @PrePersist
     protected void onCreate() {
+        content = content == null ? null : content.trim();
         Instant now = Instant.now();
 
         if (createdAt == null) {
@@ -53,6 +58,7 @@ public class ForumReply {
 
     @PreUpdate
     protected void onUpdate() {
+        content = content == null ? null : content.trim();
         updatedAt = Instant.now();
     }
 }

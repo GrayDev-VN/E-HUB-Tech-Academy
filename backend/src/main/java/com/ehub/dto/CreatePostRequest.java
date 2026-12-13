@@ -10,10 +10,11 @@ import java.util.UUID;
 public record CreatePostRequest(
 
         @NotBlank(message = "Tiêu đề không được để trống")
-        @Size(max = 180, message = "Tiêu đề tối đa 180 ký tự")
+        @Size(min = 10, max = 180, message = "Tiêu đề từ 10 đến 180 ký tự")
         String title,
 
         @NotBlank(message = "Nội dung không được để trống")
+        @Size(min = 30, max = 20000, message = "Nội dung từ 30 đến 20000 ký tự")
         String content,
 
         @NotNull(message = "Vui lòng chọn chuyên mục")
@@ -24,6 +25,7 @@ public record CreatePostRequest(
 ) {
 
     public CreatePostRequest {
+        if (content != null) content = content.trim();
         if (title != null) {
             title = title.trim();
         }

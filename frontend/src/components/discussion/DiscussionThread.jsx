@@ -19,7 +19,7 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
   const editor = useRef(null);
   const roots = replies.filter((r) => !r.parentId);
   const safePage = Math.min(page, Math.max(0, Math.ceil(roots.length / 5) - 1));
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const message = validateContent(content);
     setError(message);
@@ -27,20 +27,30 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
       editor.current?.focus();
       return;
     }
-    workspace.addReply(scope, targetId, content, parent?.id);
+    try {
+      await workspace.addReply(scope, targetId, content, parent?.id);
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
     setContent("");
     setParent(null);
-    setFeedback("Đã thêm phản hồi mẫu trong phiên này.");
+    setFeedback("Đã thêm phản hồi.");
     setPage(parent ? safePage : Math.floor(roots.length / 5));
   }
-  function edit(event, id) {
+  async function edit(event, id) {
     event.preventDefault();
     const message = validateContent(editContent);
     setEditError(message);
     if (message) return;
-    workspace.editReply(id, editContent);
+    try {
+      await workspace.editReply(id, editContent);
+    } catch (e) {
+      setEditError(e.message);
+      return;
+    }
     setEditing(null);
-    setFeedback("Đã cập nhật phản hồi mẫu.");
+    setFeedback("Đã cập nhật phản hồi.");
   }
   function renderReply(reply, nested = false) {
     return (
@@ -128,7 +138,7 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
           <MessageCircle size={21} />
           Trao đổi &amp; phản hồi <span>{replies.length}</span>
         </h2>
-        <small>Dữ liệu mẫu</small>
+        <small>{workspace.live ? "Diễn đàn" : "Dữ liệu mẫu"}</small>
       </div>
       {roots.length ? (
         roots.slice(safePage * 5, safePage * 5 + 5).map((r) => renderReply(r))
@@ -184,10 +194,12 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
           minRows={6}
         />
         <div className="workspace-form-actions">
-          <span>Đăng dưới tài khoản mẫu của bạn.</span>
+          <span>
+            {workspace.live ? "Phản hồi trong diễn đàn." : "Đăng dưới tài khoản mẫu của bạn."}
+          </span>
           <button className="home-button home-button-primary" type="submit">
             <Send size={15} />
-            Gửi phản hồi mẫu
+            {workspace.live ? "Gửi phản hồi" : "Gửi phản hồi mẫu"}
           </button>
         </div>
         <p role="status" className="workspace-feedback">
@@ -197,13 +209,24 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
       {deleting && (
         <ConfirmActionDialog
           title="Xóa phản hồi này?"
-          description="Phản hồi con của nội dung này cũng sẽ bị xóa trong dữ liệu mẫu."
+          description={
+            workspace.live
+              ? "Phản hồi và nhánh trả lời sẽ được ẩn."
+              : "Phản hồi con của nội dung này cũng sẽ bị xóa trong dữ liệu mẫu."
+          }
+          confirmLabel={workspace.live ? "Xóa phản hồi" : undefined}
           onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            workspace.deleteReply(deleting);
+          onConfirm={async () => {
+            try {
+              await workspace.deleteReply(deleting);
+            } catch (e) {
+              setError(e.message);
+              setDeleting(null);
+              return;
+            }
             setDeleting(null);
             if (parent?.id === deleting) setParent(null);
-            setFeedback("Đã xóa phản hồi mẫu.");
+            setFeedback("Đã xóa phản hồi.");
           }}
         />
       )}

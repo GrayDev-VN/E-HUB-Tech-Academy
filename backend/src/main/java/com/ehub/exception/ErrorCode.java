@@ -91,7 +91,18 @@ public enum ErrorCode {
             2302,
             "Không tìm thấy video khóa học.",
             HttpStatus.NOT_FOUND
-    );
+        ),
+    FORUM_AUTH_REQUIRED(4501,"Vui lòng đăng nhập",HttpStatus.UNAUTHORIZED),
+    FORUM_ACCESS_DENIED(4502,"Bạn không có quyền thực hiện thao tác diễn đàn này",HttpStatus.FORBIDDEN),
+    FORUM_POST_NOT_FOUND(4503,"Không tìm thấy bài viết",HttpStatus.NOT_FOUND),
+    FORUM_REPLY_NOT_FOUND(4504,"Không tìm thấy phản hồi",HttpStatus.NOT_FOUND),
+    FORUM_TOPIC_NOT_FOUND(4505,"Không tìm thấy chuyên mục",HttpStatus.NOT_FOUND),
+    FORUM_TAG_NOT_FOUND(4506,"Không tìm thấy thẻ",HttpStatus.NOT_FOUND),
+    FORUM_INVALID_PARENT(4507,"Phản hồi cha phải là gốc chưa xóa trong cùng bài viết",HttpStatus.BAD_REQUEST),
+    FORUM_INVALID_PAGINATION(4508,"Tham số phân trang hoặc sắp xếp không hợp lệ",HttpStatus.BAD_REQUEST),
+    FORUM_TAXONOMY_CONFLICT(4509,"Slug đã tồn tại",HttpStatus.CONFLICT),
+    FORUM_TAXONOMY_IN_USE(4510,"Chuyên mục hoặc thẻ đang được tham chiếu",HttpStatus.CONFLICT),
+    FORUM_AUTHOR_MISSING(4511,"Không tìm thấy tác giả",HttpStatus.INTERNAL_SERVER_ERROR);
     private final int code;
     private final String message;
     private final HttpStatus httpStatus;

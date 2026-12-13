@@ -5,12 +5,17 @@ import ForumPostCard from "../components/ForumPostCard.jsx";
 import { forumUrl, readForumFilters, selectForumPosts } from "../utils/filters.js";
 export default function ForumPage({ workspace, search, onNavigate, onOpenAuth }) {
   const filters = readForumFilters(search);
-  const result = selectForumPosts(workspace.posts, filters);
+  const result = workspace.postPage || selectForumPosts(workspace.posts, filters);
   function update(next) {
     onNavigate(forumUrl({ ...filters, ...next, page: next.page ?? 0 }), { scroll: false });
   }
   return (
-    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth} query={filters.q}>
+    <ForumShell
+      live={workspace.live}
+      onNavigate={onNavigate}
+      onOpenAuth={onOpenAuth}
+      query={filters.q}
+    >
       <section className="forum-hero">
         <div>
           <span className="workspace-eyebrow">
@@ -50,7 +55,7 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth })
           </button>
         </div>
         <p role="status">
-          {result.total} bài viết mẫu{filters.q ? ` cho “${filters.q}”` : ""}
+          {result.total} bài viết{filters.q ? ` cho “${filters.q}”` : ""}
         </p>
         {(filters.q || filters.topicId !== "all" || filters.tagId !== "all") && (
           <button
@@ -63,13 +68,21 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth })
         )}
       </div>
       <div className="forum-layout">
-        <ForumFilters filters={filters} posts={workspace.posts} onChange={update} />
+        <ForumFilters
+          filters={filters}
+          posts={workspace.posts}
+          onChange={update}
+          topics={workspace.topics}
+          tags={workspace.tags}
+          live={workspace.live}
+        />
         <section className="forum-feed" aria-label="Danh sách thảo luận">
           {result.posts.length ? (
             result.posts.map((post) => (
               <ForumPostCard
                 key={post.id}
                 post={post}
+                live={workspace.live}
                 replyCount={
                   workspace.replies.filter((r) => r.scope === "forum" && r.targetId === post.id)
                     .length

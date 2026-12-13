@@ -12,10 +12,10 @@ import { getCourseById } from "@/services/courseService.js";
 import { forumPostUrl } from "@/lib/routes.js";
 import { forumUrl } from "../utils/filters.js";
 import { timeLabel } from "@/lib/dateTime.js";
-const forumTags = getForumTags();
-const forumTopics = getForumTopics();
 
 export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenAuth }) {
+  const forumTags = workspace.tags || getForumTags();
+  const forumTopics = workspace.topics || getForumTopics();
   const post = workspace.posts.find((p) => p.id === postId);
   const [deleting, setDeleting] = useState(false);
   const { notification, notify, dismiss } = useFeedback();
@@ -33,7 +33,7 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
       notify({
         type: "info",
         title: "Đã sao chép liên kết",
-        message: "Bài viết do bạn tạo chỉ tồn tại trong phiên mẫu này.",
+        message: "Liên kết đến bài viết.",
       });
     } catch {
       notify({
@@ -44,7 +44,7 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
     }
   }
   return (
-    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+    <ForumShell live={workspace.live} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
       <nav className="workspace-breadcrumb">
         <a href="/forum">
           <ArrowLeft size={13} />
@@ -66,7 +66,9 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
         <>
           <header className="forum-detail-hero">
             <div className="forum-detail-top">
-              <span className="workspace-sample-tag">THẢO LUẬN MẪU</span>
+              <span className="workspace-sample-tag">
+                {workspace.live ? "THẢO LUẬN" : "THẢO LUẬN MẪU"}
+              </span>
               <button className="home-text-button" type="button" onClick={share}>
                 <Share2 size={14} />
                 Chia sẻ
@@ -119,12 +121,13 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
                   <span>{post.author.initials}</span>
                   <div>
                     <strong>{post.author.name}</strong>
-                    <small>Thành viên minh họa</small>
+                    <small>{workspace.live ? "Thành viên" : "Thành viên minh họa"}</small>
                   </div>
                 </div>
                 <p className="workspace-field-hint">
-                  {workspace.posts.filter((p) => p.author.id === post.author.id).length} bài viết
-                  trong dữ liệu mẫu.
+                  {workspace.live
+                    ? "Tác giả bài viết."
+                    : `${workspace.posts.filter((p) => p.author.id === post.author.id).length} bài viết trong dữ liệu mẫu.`}
                 </p>
               </section>
               <section className="workspace-panel">
@@ -168,10 +171,21 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
       {deleting && (
         <ConfirmActionDialog
           title="Xóa câu hỏi của bạn?"
-          description="Câu hỏi và các phản hồi của bài này sẽ được xóa khỏi phiên mẫu."
+          description={
+            workspace.live
+              ? "Bài viết và các phản hồi sẽ được ẩn."
+              : "Câu hỏi và các phản hồi của bài này sẽ được xóa khỏi phiên mẫu."
+          }
+          confirmLabel={workspace.live ? "Xóa bài viết" : undefined}
           onClose={() => setDeleting(false)}
-          onConfirm={() => {
-            workspace.deletePost(post.id);
+          onConfirm={async () => {
+            try {
+              await workspace.deletePost(post.id);
+            } catch (e) {
+              setDeleting(false);
+              notify({ type: "error", title: "Không xóa được", message: e.message });
+              return;
+            }
             onNavigate("/forum");
           }}
         />
