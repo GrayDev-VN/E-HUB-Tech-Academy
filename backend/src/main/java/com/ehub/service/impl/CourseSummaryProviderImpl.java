@@ -4,7 +4,6 @@ import com.ehub.dto.CourseSummary;
 import com.ehub.mapper.CourseMapper;
 import com.ehub.repository.CourseRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ehub.service.CourseSummaryProvider;
@@ -13,7 +12,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@Primary
 @RequiredArgsConstructor
 public class CourseSummaryProviderImpl implements CourseSummaryProvider {
 

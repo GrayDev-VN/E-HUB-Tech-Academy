@@ -82,6 +82,16 @@ public enum ErrorCode {
             "Không thể ghi danh miễn phí khóa học này",
             HttpStatus.CONFLICT
     ),
+    LEARNING_ACCESS_DENIED(
+            2301,
+            "Bạn cần có ghi danh đang hoạt động để truy cập nội dung khóa học.",
+            HttpStatus.FORBIDDEN
+    ),
+    COURSE_VIDEO_NOT_FOUND(
+            2302,
+            "Không tìm thấy video khóa học.",
+            HttpStatus.NOT_FOUND
+    ),
     COMMENT_NOT_FOUND(4401, "Không tìm thấy bình luận", HttpStatus.NOT_FOUND),
     INVALID_COMMENT_PARENT(4402, "Bình luận cha phải là gốc chưa xóa trong cùng khóa học", HttpStatus.BAD_REQUEST),
     INVALID_PAGINATION(4403, "page phải >= 0; size phải từ 1 đến 100", HttpStatus.BAD_REQUEST),
