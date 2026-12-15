@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import com.ehub.repository.CourseAttachmentRepository;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.*;
 class CourseDeletionTest {
     @Mock CourseRepository courseRepository;
     @Mock CourseVideoRepository courseVideoRepository;
+    @Mock CourseAttachmentRepository courseAttachmentRepository; // CourseServiceImpl.delete xóa cả PDF
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock CategoryRepository categoryRepository;
     @Mock CourseMapper courseMapper;

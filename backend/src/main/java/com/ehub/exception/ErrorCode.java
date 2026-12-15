@@ -52,6 +52,21 @@ public enum ErrorCode {
             "Invalid video; only .mp4 or .webm files are accepted.",
             HttpStatus.BAD_REQUEST
     ),
+    INVALID_IMAGE_FILE(
+            2204,
+            "Ảnh bìa không hợp lệ; chỉ nhận .jpg, .jpeg, .png, .webp.",
+            HttpStatus.BAD_REQUEST
+    ),
+    INVALID_ATTACHMENT_FILE(
+            2205,
+            "Tệp đính kèm không hợp lệ; chỉ nhận .pdf.",
+            HttpStatus.BAD_REQUEST
+    ),
+    ATTACHMENT_NOT_FOUND(
+            2206,
+            "Không tìm thấy tệp đính kèm của khóa học.",
+            HttpStatus.NOT_FOUND
+    ),
     MEDIA_UPLOAD_FAILED(
             2202,
             "Unable to save file; please try again.",
