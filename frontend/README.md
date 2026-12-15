@@ -1,6 +1,6 @@
-﻿# E-Hub Frontend
+# E-Hub Frontend
 
-React + Vite, JavaScript. Giao diện đang chạy với dữ liệu mẫu; chưa kết nối backend.
+React + Vite, JavaScript. Giao diện dùng dữ liệu mẫu. Bình luận khóa học có thể kết nối backend bằng UUID khóa học.
 
 ## Chạy dự án
 
@@ -72,3 +72,17 @@ Khi đưa Vite SPA lên hosting, cấu hình fallback các đường dẫn front
 - Không phát sinh đăng nhập thật, ghi danh, giao dịch hoặc quyền học thật.
 - Mã QR, ngân hàng, voucher và biên lai là giao diện minh họa.
 - Việc kiểm tra tác giả ở frontend phục vụ bản mẫu; quyền truy cập thật phải được BE xác minh khi tích hợp.
+
+## Bình luận khóa học
+
+Luồng bình luận gọi năm route dưới /api/v1/courses/{courseId}/comments khi trang học dùng UUID thật. Giới hạn là 1–2000 ký tự sau trim. Forum giữ dữ liệu demo và giới hạn 5000 ký tự.
+
+Cấu hình local bằng biến môi trường tiến trình hoặc frontend/.env.local theo cơ chế Vite. File cấu hình cá nhân được Git bỏ qua.
+
+- API_PROXY_TARGET là địa chỉ backend cho proxy /api của Vite dev server, mặc định http://localhost:8080. Khi triển khai frontend, cấu hình reverse proxy /api cùng origin.
+- VITE_PREVIEW_COURSE_ID là UUID khóa học có thật để mở /learn/<UUID> với phần trình bày và video demo. Đây là lựa chọn phục vụ kiểm tra bình luận khi catalog chưa tích hợp. Bỏ trống để giữ catalog demo.
+- VITE_LOCAL_LEARNER_ID là UUID của CurrentLearnerProvider local, chỉ dùng hiển thị nút sửa/xóa của tác giả. Backend tự lấy danh tính từ provider chung và kiểm tra enrollment/quyền tác giả. Không gửi danh tính này qua header hoặc body.
+
+Backend dùng cấu hình datasource hiện có và profile local. Chỉ chạy kiểm tra ghi trên database thử nghiệm riêng đã có schema/fixture, với Flyway tắt và ddl-auto=validate. Không có UUID, tên database hay credential thử nghiệm mặc định trong frontend.
+
+Các biến VITE_ được công khai trong bundle, chỉ chứa định danh và cấu hình không nhạy cảm. Không đặt mật khẩu hoặc secret trong các biến này. Kiểm tra tích hợp hiện dùng mock local, chưa xác minh JWT thật.
