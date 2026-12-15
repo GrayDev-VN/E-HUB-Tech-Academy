@@ -1,5 +1,8 @@
 package com.ehub.mapper;
 
+import com.ehub.dto.AttachmentResponse;
+import com.ehub.entity.CourseAttachment;
+import com.ehub.dto.CourseResponse;
 import com.ehub.dto.AdminCourseResponse;
 import com.ehub.dto.CourseVideoResponse;
 import com.ehub.dto.CreateCourseRequest;
@@ -12,6 +15,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 import com.ehub.dto.CourseSummary;
+
 
 @Mapper(componentModel = "spring")
 public interface CourseMapper {
@@ -51,6 +55,32 @@ public interface CourseMapper {
                 toVideoResponse(video),                    // Gọi hàm map video ở trên
                 course.getCreatedAt(),
                 course.getUpdatedAt());
+    }
+
+    default CourseResponse toPublicResponse(Course course, CourseVideo video) { // Catalog public: không có key/URL private
+        return new CourseResponse(
+                course.getId(),
+                course.getCategory().getId(),
+                course.getCategory().getName(),            // Gọi trong transaction hoặc sau @EntityGraph
+                course.getTitle(),
+                course.getSlug(),
+                course.getDescription(),
+                course.getSyllabusText(),
+                course.getType(),
+                course.getPrice(),
+                CURRENCY_VND,
+                toVideoResponse(video),
+                course.getCreatedAt());
+    }
+
+    default AttachmentResponse toAttachmentResponse(CourseAttachment attachment) { //Không có objectKey
+        return new AttachmentResponse(
+                attachment.getId(),
+                attachment.getCourse().getId(),            //Lấy id từ proxy, không tốn SQL
+                attachment.getOriginalName(),
+                attachment.getContentType(),
+                attachment.getSizeBytes(),
+                attachment.getCreatedAt());
     }
 
     default CourseSummary toSummary(Course course) {
