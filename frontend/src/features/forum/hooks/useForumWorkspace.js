@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   forumRequest,
+  readForumPostPage,
   readForumPages,
   normalizeForumPost,
   normalizeForumReply,
@@ -38,7 +39,7 @@ export default function useForumWorkspace(route, search, demo) {
         });
         for (const field of ["q", "topicId", "tagId"])
           if (filters[field] && filters[field] !== "all") query.set(field, filters[field]);
-        const data = await forumRequest("/posts?" + query);
+        const data = await readForumPostPage(query);
         posts = data.items.map(normalizeForumPost);
         postPage = {
           posts,

@@ -11,7 +11,7 @@ import { getForumTags, getForumTopics } from "@/services/forumService.js";
 import { getCourseById } from "@/services/courseService.js";
 import { forumPostUrl } from "@/lib/routes.js";
 import { forumUrl } from "../utils/filters.js";
-import { timeLabel } from "@/lib/dateTime.js";
+import { timeLabel, isEdited } from "@/lib/dateTime.js";
 
 export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenAuth }) {
   const forumTags = workspace.tags || getForumTags();
@@ -82,7 +82,7 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
                 <small>
                   {timeLabel(post.createdAt)} ·{" "}
                   {forumTopics.find((t) => t.id === post.topicId)?.name}
-                  {post.updatedAt ? " · đã chỉnh sửa" : ""}
+                  {isEdited(post.createdAt, post.updatedAt) ? " · đã chỉnh sửa" : ""}
                 </small>
               </div>
               {post.author.id === workspace.currentUser.id && (

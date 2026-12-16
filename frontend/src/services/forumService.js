@@ -54,3 +54,14 @@ export function normalizeForumPost(post) {
 export function normalizeForumReply(reply) {
   return { ...reply, scope: "forum", targetId: reply.postId, author: author(reply.author) };
 }
+
+export async function readForumPostPage(params) {
+  const query = new URLSearchParams(params);
+  let data = await forumRequest("/posts?" + query);
+  const lastPage = Math.max(0, data.totalPages - 1);
+  if (data.page > lastPage) {
+    query.set("page", String(lastPage));
+    data = await forumRequest("/posts?" + query);
+  }
+  return data;
+}

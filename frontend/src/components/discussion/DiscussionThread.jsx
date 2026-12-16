@@ -3,7 +3,7 @@ import { MessageCircle, Pencil, Reply, Send, Trash2, X } from "lucide-react";
 import MarkdownEditor from "@/components/editor/MarkdownEditor.jsx";
 import SafeMarkdown from "@/components/editor/SafeMarkdown.jsx";
 import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
-import { timeLabel } from "@/lib/dateTime.js";
+import { timeLabel, isEdited } from "@/lib/dateTime.js";
 import useCourseComments from "./useCourseComments.js";
 import { validateContent } from "@/lib/validation.js";
 export default function DiscussionThread({ workspace, scope, targetId }) {
@@ -70,7 +70,7 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
             <strong>{reply.author.name}</strong>
             <small>
               {timeLabel(reply.createdAt)}
-              {reply.updatedAt ? " · đã chỉnh sửa" : ""}
+              {isEdited(reply.createdAt, reply.updatedAt) ? " · đã chỉnh sửa" : ""}
             </small>
           </div>
           {reply.author.id === workspace.currentUser.id && (
