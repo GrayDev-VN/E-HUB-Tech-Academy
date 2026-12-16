@@ -52,6 +52,21 @@ public enum ErrorCode {
             "Invalid video; only .mp4 or .webm files are accepted.",
             HttpStatus.BAD_REQUEST
     ),
+    INVALID_IMAGE_FILE(
+            2204,
+            "Ảnh bìa không hợp lệ; chỉ nhận .jpg, .jpeg, .png, .webp.",
+            HttpStatus.BAD_REQUEST
+    ),
+    INVALID_ATTACHMENT_FILE(
+            2205,
+            "Tệp đính kèm không hợp lệ; chỉ nhận .pdf.",
+            HttpStatus.BAD_REQUEST
+    ),
+    ATTACHMENT_NOT_FOUND(
+            2206,
+            "Không tìm thấy tệp đính kèm của khóa học.",
+            HttpStatus.NOT_FOUND
+    ),
     MEDIA_UPLOAD_FAILED(
             2202,
             "Unable to save file; please try again.",
@@ -102,7 +117,14 @@ public enum ErrorCode {
     FORUM_INVALID_PAGINATION(4508,"Tham số phân trang hoặc sắp xếp không hợp lệ",HttpStatus.BAD_REQUEST),
     FORUM_TAXONOMY_CONFLICT(4509,"Slug đã tồn tại",HttpStatus.CONFLICT),
     FORUM_TAXONOMY_IN_USE(4510,"Chuyên mục hoặc thẻ đang được tham chiếu",HttpStatus.CONFLICT),
-    FORUM_AUTHOR_MISSING(4511,"Không tìm thấy tác giả",HttpStatus.INTERNAL_SERVER_ERROR);
+    FORUM_AUTHOR_MISSING(4511,"Không tìm thấy tác giả",HttpStatus.INTERNAL_SERVER_ERROR),
+    COMMENT_NOT_FOUND(4401, "Không tìm thấy bình luận", HttpStatus.NOT_FOUND),
+    INVALID_COMMENT_PARENT(4402, "Bình luận cha phải là gốc chưa xóa trong cùng khóa học", HttpStatus.BAD_REQUEST),
+    INVALID_PAGINATION(4403, "page phải >= 0; size phải từ 1 đến 100", HttpStatus.BAD_REQUEST),
+    COMMENT_AUTH_REQUIRED(4404, "Vui lòng đăng nhập", HttpStatus.UNAUTHORIZED),
+    COMMENT_ACCESS_DENIED(4405, "Bạn không có quyền thực hiện thao tác bình luận này", HttpStatus.FORBIDDEN),
+    COMMENT_CONTENT_INVALID(4406, "Nội dung bình luận phải từ 1 đến 2000 ký tự sau trim", HttpStatus.BAD_REQUEST),
+    COMMENT_AUTHOR_MISSING(4407, "Không thể đọc thông tin tác giả bình luận", HttpStatus.INTERNAL_SERVER_ERROR);
     private final int code;
     private final String message;
     private final HttpStatus httpStatus;

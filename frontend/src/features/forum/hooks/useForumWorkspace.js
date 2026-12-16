@@ -5,6 +5,7 @@ import {
   normalizeForumPost,
   normalizeForumReply,
 } from "@/services/forumService.js";
+import { toPostPayload } from "../utils/validation.js";
 import { readForumFilters } from "../utils/filters.js";
 
 export default function useForumWorkspace(route, search, demo) {
@@ -86,7 +87,7 @@ export default function useForumWorkspace(route, search, demo) {
           const result = await forumRequest(
             "/posts" + (id ? "/" + id : ""),
             id ? "PATCH" : "POST",
-            values,
+            toPostPayload(values),
           );
           return result.id;
         },

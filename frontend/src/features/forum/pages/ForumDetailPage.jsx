@@ -143,7 +143,7 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
                               (r) => r.scope === "forum" && r.targetId === p.id,
                             ).length
                           }{" "}
-                          phản hồi mẫu
+                          {workspace.live ? "phản hồi" : "phản hồi mẫu"}
                         </small>
                       </li>
                     ))}
@@ -161,7 +161,10 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
                 <h2>Thảo luận có cơ sở</h2>
                 <p>
                   Đối chiếu câu trả lời với tài liệu và môi trường của bạn trước khi áp dụng. Nội
-                  dung ở đây là ví dụ để xem giao diện.
+                  dung{" "}
+                  {workspace.live
+                    ? "do các thành viên đóng góp."
+                    : "ở đây là ví dụ để xem giao diện."}
                 </p>
               </section>
             </aside>

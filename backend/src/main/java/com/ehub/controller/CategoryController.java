@@ -18,11 +18,20 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("api/v1")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class CategoryController{
 
     private final CategoryService categoryService;
+
+    // Danh sách category có phân trang cho trang catalog
+    @GetMapping("/categories")
+    public ResponseEntity<ApiResponse<PageData<CategoryResponse>>> getPublicPage(
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+        return ResponseEntity.ok(
+                ApiResponse.success(categoryService.getPage(pageable)));
+    }
 
     @GetMapping("/admin/categories")
     public ResponseEntity<ApiResponse<PageData<CategoryResponse>>> getPage(

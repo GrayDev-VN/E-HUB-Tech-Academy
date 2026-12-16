@@ -40,6 +40,24 @@ try {
     assert.ok(html.includes("<h1"), `${page} must include its page heading.`);
     assert.ok(!html.includes(">undefined<"), `${page} renders undefined content.`);
   }
+  const { default: DiscussionThread } = await server.ssrLoadModule(
+    "/src/components/discussion/DiscussionThread.jsx",
+  );
+  for (const [scope, live, targetId, label] of [
+    ["forum", true, "demo-kafka", "Diễn đàn"],
+    ["forum", false, "demo-kafka", "Dữ liệu mẫu"],
+    ["course", false, "00000000-0000-0000-0000-000000000001", "Bình luận khóa học"],
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(DiscussionThread, {
+        workspace: { ...workspace, live },
+        scope,
+        targetId,
+      }),
+    );
+    assert.ok(html.includes(label), label + " must identify the discussion source.");
+    assert.equal(html.includes("Gửi phản hồi mẫu"), scope === "forum" && !live);
+  }
   console.log(`Render checks passed: ${cases.length} screens and state variants.`);
 } finally {
   await server.close();

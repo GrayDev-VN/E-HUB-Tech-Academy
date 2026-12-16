@@ -6,7 +6,10 @@ export default defineConfig(({ mode }) => {
   return {
     server: {
       proxy: {
-        "/api": { target: env.API_PROXY_TARGET || "http://localhost:8080", changeOrigin: true },
+        "/api": {
+          target: env.API_PROXY_TARGET || "http://localhost:8080",
+          changeOrigin: true,
+        },
       },
     },
     plugins: [react()],

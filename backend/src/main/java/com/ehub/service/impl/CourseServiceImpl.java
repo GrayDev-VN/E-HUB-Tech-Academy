@@ -34,6 +34,13 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.ehub.dto.CourseResponse;
+import com.ehub.dto.CourseSearchRequest;
+import com.ehub.repository.CourseSpecification;
+import org.springframework.data.jpa.domain.Specification;
+import com.ehub.entity.CourseAttachment;
+import com.ehub.repository.CourseAttachmentRepository;
+import com.ehub.service.MediaFileValidator;
 
 @Service
 @RequiredArgsConstructor
@@ -43,9 +50,8 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     private static final int MAIN_VIDEO_POSITION = 0;                            // 1 video chính/course → luôn position 0
     private static final int MAX_PAGE_SIZE = 100;
     private static final Set<String> SORTABLE_FIELDS = Set.of("title", "createdAt", "updatedAt");
-    private static final Map<String, String> ALLOWED_VIDEO_TYPES = Map.of(       // loại file → đuôi file hợp lệ
-            "video/mp4", ".mp4",
-            "video/webm", ".webm");
+    private static final int PUBLIC_MAX_PAGE_SIZE = 50;                          // Catalog public: tối đa 50/trang
+    private static final Set<String> PUBLIC_SORTABLE_FIELDS = Set.of("createdAt", "price", "title");
 
     private final CourseRepository courseRepository;
     private final CourseVideoRepository courseVideoRepository;
@@ -54,11 +60,13 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     private final CourseMapper courseMapper;
     private final MediaStorageService mediaStorageService;
     private final TransactionTemplate transactionTemplate;
+    private final CourseAttachmentRepository courseAttachmentRepository;   // EH-018: xóa PDF khi xóa course
+    private final MediaFileValidator mediaFileValidator;                   // EH-018: kiểm tra file dùng chung
 
     // ===================== TẠO =====================
     @Override                                                                    // Ghi đè hàm của interface
     public AdminCourseResponse create(CreateCourseRequest request, MultipartFile video) {
-        String extension = validateVideo(video);                                 // Bước 1: file sai → 400, chưa upload gì
+        String extension = mediaFileValidator.validateVideo(video);                                 // Bước 1: file sai → 400, chưa upload gì
 
         if (!categoryRepository.existsById(request.categoryId())) {              // Bước 2: kiểm TRƯỚC upload để không upload vô ích
             throw new BaseException(ErrorCode.CATEGORY_NOT_FOUND);               // 404
@@ -112,20 +120,6 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
         return courseMapper.toAdminResponse(savedCourse, savedVideo);            // Map khi còn trong transaction (để load được category.name)
     }
 
-    private String validateVideo(MultipartFile video) {                          // Trả về đuôi file hợp lệ, sai thì ném 400
-        if (video == null || video.isEmpty()) {                                  // Không gửi hoặc file 0 byte
-            throw new BaseException(ErrorCode.INVALID_VIDEO_FILE);
-        }
-        String contentType = video.getContentType();                             // Loại file trình duyệt/Postman khai báo
-        String extension = contentType == null ? null : ALLOWED_VIDEO_TYPES.get(contentType);
-        String fileName = video.getOriginalFilename() == null
-                ? "" : video.getOriginalFilename().toLowerCase(Locale.ROOT);
-        if (extension == null || !fileName.endsWith(extension)) {                // Loại file VÀ đuôi file phải khớp nhau
-            throw new BaseException(ErrorCode.INVALID_VIDEO_FILE);
-        }
-        return extension;                                                        // ".mp4" hoặc ".webm"
-    }
-
     // ===================== ĐỌC =====================
     @Transactional(readOnly = true)
     @Override                                                                    // Ghi đè hàm của interface
@@ -156,6 +150,61 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
 
         return PageData.from(page.map(course ->
                 courseMapper.toAdminResponse(course, videoByCourseId.get(course.getId()))));
+    }
+
+    // CATALOG PUBLIC (EH-017)
+    @Transactional(readOnly = true)
+    @Override
+    public PageData<CourseResponse> search(CourseSearchRequest criteria, Pageable pageable) {
+        if (criteria.minPrice() != null && criteria.maxPrice() != null
+                && criteria.minPrice().compareTo(criteria.maxPrice()) > 0) {
+            throw new BaseException(ErrorCode.VALIDATION_FAILED);               // 400: minPrice > maxPrice
+        }
+        Pageable safePageable = sanitize(pageable, PUBLIC_SORTABLE_FIELDS, PUBLIC_MAX_PAGE_SIZE);
+        Page<Course> page = courseRepository.findAll(buildSpecification(criteria), safePageable);
+        Map<UUID, CourseVideo> videoByCourseId = findMainVideos(page.getContent());
+        return PageData.from(page.map(course ->
+                courseMapper.toPublicResponse(course, videoByCourseId.get(course.getId()))));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public CourseResponse getPublicById(UUID id) {
+        Course course = findCourse(id);                                          // 404 nếu không có
+        CourseVideo video = courseVideoRepository
+                .findByCourseIdAndPosition(id, MAIN_VIDEO_POSITION)
+                .orElse(null);
+        return courseMapper.toPublicResponse(course, video);
+    }
+
+    private Specification<Course> buildSpecification(CourseSearchRequest criteria) {
+        List<Specification<Course>> specs = new ArrayList<>();                   // Chỉ thêm điều kiện có giá trị
+        if (criteria.q() != null) {
+            specs.add(CourseSpecification.titleContains(criteria.q()));
+        }
+        if (criteria.categoryId() != null) {
+            specs.add(CourseSpecification.inCategory(criteria.categoryId()));
+        }
+        if (criteria.priceType() != null) {
+            specs.add(CourseSpecification.priceType(criteria.priceType()));
+        }
+        if (criteria.minPrice() != null) {
+            specs.add(CourseSpecification.priceFrom(criteria.minPrice()));
+        }
+        if (criteria.maxPrice() != null) {
+            specs.add(CourseSpecification.priceTo(criteria.maxPrice()));
+        }
+        return Specification.allOf(specs);                                       // List rỗng = không lọc
+    }
+
+    private Map<UUID, CourseVideo> findMainVideos(List<Course> courses) {       // 1 câu SQL cho cả trang, tránh N+1
+        if (courses.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> courseIds = courses.stream().map(Course::getId).toList();
+        return courseVideoRepository.findByCourseIdInAndPosition(courseIds, MAIN_VIDEO_POSITION)
+                .stream()
+                .collect(Collectors.toMap(v -> v.getCourse().getId(), Function.identity()));
     }
 
     // ===================== SỬA =====================
@@ -192,15 +241,18 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
             throw new BaseException(ErrorCode.COURSE_IN_USE);
         }
         List<CourseVideo> videos = courseVideoRepository.findByCourseId(id);
+        List<CourseAttachment> attachments = courseAttachmentRepository.findByCourseId(id); // EH-018
         List<String> objectKeys = new ArrayList<>(
                 videos.stream().map(CourseVideo::getObjectKey).toList());
+        attachments.forEach(a -> objectKeys.add(a.getObjectKey()));
         if (course.getThumbnailObjectKey() != null) {
             objectKeys.add(course.getThumbnailObjectKey());
         }
         try {
             courseVideoRepository.deleteAll(videos);                             // Xóa video trước (FK course_videos → courses)
+            courseAttachmentRepository.deleteAll(attachments);                   // EH-018: xóa PDF trước (FK → courses)
             courseRepository.delete(course);
-            courseRepository.flush();                                            // Chạy DELETE ngay để bắt lỗi FK tại đây
+            courseRepository.flush();
         } catch (DataIntegrityViolationException e) {                            // Còn enrollment/order/cart/review/comment/note trỏ tới → DB chặn
             throw new BaseException(ErrorCode.COURSE_IN_USE);                    // 409, transaction rollback, không mất gì
         }
@@ -218,11 +270,15 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
                 .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
     }
 
-    private Pageable sanitize(Pageable pageable) {
+    private Pageable sanitize(Pageable pageable) {                               // Admin: giữ nguyên hành vi cũ
+        return sanitize(pageable, SORTABLE_FIELDS, MAX_PAGE_SIZE);
+    }
+
+    private Pageable sanitize(Pageable pageable, Set<String> sortableFields, int maxPageSize) {
         List<Sort.Order> orders = pageable.getSort()
-                .filter(order -> SORTABLE_FIELDS.contains(order.getProperty()))
+                .filter(order -> sortableFields.contains(order.getProperty()))  // Bỏ field không nằm trong whitelist
                 .toList();
         Sort sort = orders.isEmpty() ? Sort.by(Sort.Direction.DESC, "createdAt") : Sort.by(orders);
-        return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE), sort);
+        return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), maxPageSize), sort);
     }
 }

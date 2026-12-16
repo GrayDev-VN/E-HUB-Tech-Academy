@@ -7,10 +7,12 @@ export default function MarkdownEditor({
   label = "Nội dung",
   error,
   maxLength = 20000,
+  trimForLength = false,
   textareaRef,
   placeholder,
   minRows = 10,
 }) {
+  const count = (text) => (trimForLength ? text.trim() : text).length;
   const ownRef = useRef(null);
   const ref = textareaRef || ownRef;
   const id = useId();
@@ -23,7 +25,7 @@ export default function MarkdownEditor({
     const end = textarea.selectionEnd;
     const selected = value.slice(start, end) || "nội dung";
     const next = value.slice(0, start) + before + selected + after + value.slice(end);
-    if (next.length > maxLength) return;
+    if (count(next) > maxLength) return;
     onChange(next);
     requestAnimationFrame(() => {
       textarea.focus();
@@ -86,7 +88,7 @@ export default function MarkdownEditor({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           rows={minRows}
-          maxLength={maxLength}
+          maxLength={trimForLength ? undefined : maxLength}
           placeholder={placeholder || "Mô tả bối cảnh, điều bạn đã thử và kết quả mong đợi…"}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
@@ -95,7 +97,7 @@ export default function MarkdownEditor({
       <div className="workspace-editor-bottom">
         <span>HTML được hiển thị như văn bản.</span>
         <span>
-          {value.length.toLocaleString("vi-VN")} / {maxLength.toLocaleString("vi-VN")}
+          {count(value).toLocaleString("vi-VN")} / {maxLength.toLocaleString("vi-VN")}
         </span>
       </div>
       {error && (

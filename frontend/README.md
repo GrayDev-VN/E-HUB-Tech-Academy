@@ -1,6 +1,6 @@
-﻿# E-Hub Frontend
+# E-Hub Frontend
 
-React + Vite, JavaScript. Giao diện đang chạy với dữ liệu mẫu; chưa kết nối backend.
+React + Vite, JavaScript. Giao diện dùng dữ liệu mẫu. Bình luận khóa học có thể kết nối backend bằng UUID khóa học.
 
 ## Chạy dự án
 
@@ -67,7 +67,7 @@ Khi đưa Vite SPA lên hosting, cấu hình fallback các đường dẫn front
 
 ## Giới hạn của bản xem trước
 
-- Các thao tác viết bài, trả lời, ghi chú và đánh giá chỉ giữ trong bộ nhớ của phiên mở trang. Reload sẽ đặt lại.
+- Khi dùng dữ liệu mẫu, các thao tác viết bài, trả lời, ghi chú và đánh giá chỉ giữ trong bộ nhớ của phiên mở trang. Reload sẽ đặt lại. Forum khi bật API và bình luận khóa học với UUID thật được lưu qua backend.
 - Player có chế độ mô phỏng khi chưa có URL video. Danh sách video phẳng, không chia chương.
 - Không phát sinh đăng nhập thật, ghi danh, giao dịch hoặc quyền học thật.
 - Mã QR, ngân hàng, voucher và biên lai là giao diện minh họa.
@@ -80,3 +80,17 @@ Dùng biến môi trường tiến trình hoặc file .env.local của Vite đ�
 VITE_LOCAL_LEARNER_ID chỉ giúp UI hiển thị thao tác của người dùng mock local. Không đặt secret trong biến VITE_. Backend tự lấy danh tính từ CurrentLearnerProvider và kiểm tra trạng thái/quyền tác giả, không nhận danh tính từ payload/header tự khai. Auth/JWT thật và UI quản trị taxonomy cần cơ chế chung của nhóm.
 
 Forum dùng UUID từ API, phân trang/tìm kiếm/lọc trên server, tiêu đề 10–180 ký tự, nội dung 30–20000 và reply 1–5000 sau trim. Schema và fixture phục vụ kiểm tra ghi phải nằm trong database thử nghiệm riêng, Flyway tắt và ddl-auto=validate khi kiểm tra.
+
+## Bình luận khóa học
+
+Luồng bình luận gọi năm route dưới /api/v1/courses/{courseId}/comments khi trang học dùng UUID thật. Giới hạn là 1–2000 ký tự sau trim. Forum có giới hạn 5000 ký tự cho phản hồi; bật kết nối API theo mục Kết nối Forum.
+
+Cấu hình local bằng biến môi trường tiến trình hoặc frontend/.env.local theo cơ chế Vite. File cấu hình cá nhân được Git bỏ qua.
+
+- API_PROXY_TARGET là địa chỉ backend cho proxy /api của Vite dev server, mặc định http://localhost:8080. Khi triển khai frontend, cấu hình reverse proxy /api cùng origin.
+- VITE_PREVIEW_COURSE_ID là UUID khóa học có thật để mở /learn/<UUID> với phần trình bày và video demo. Đây là lựa chọn phục vụ kiểm tra bình luận khi catalog chưa tích hợp. Bỏ trống để giữ catalog demo.
+- VITE_LOCAL_LEARNER_ID là UUID của CurrentLearnerProvider local, chỉ dùng hiển thị nút sửa/xóa của tác giả. Backend tự lấy danh tính từ provider chung và kiểm tra enrollment/quyền tác giả. Không gửi danh tính này qua header hoặc body.
+
+Backend dùng cấu hình datasource hiện có và profile local. Chỉ chạy kiểm tra ghi trên database thử nghiệm riêng đã có schema/fixture, với Flyway tắt và ddl-auto=validate. Không có UUID, tên database hay credential thử nghiệm mặc định trong frontend.
+
+Các biến VITE_ được công khai trong bundle, chỉ chứa định danh và cấu hình không nhạy cảm. Không đặt mật khẩu hoặc secret trong các biến này. Kiểm tra tích hợp hiện dùng mock local, chưa xác minh JWT thật.
