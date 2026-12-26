@@ -23,7 +23,7 @@ import Toast from "@/components/ui/Toast.jsx";
 import useFeedback from "@/hooks/useFeedback.js";
 import useScrollReveal from "@/hooks/useScrollReveal.js";
 import { catalogCategories, catalogUrl } from "../utils/catalogCourses.js";
-import { courseDetailUrl } from "@/lib/routes.js";
+import { courseDetailUrl, checkoutUrl, learningUrl } from "@/lib/routes.js";
 import {
   getRelatedCourses,
   getCoursePresentation,
@@ -32,10 +32,19 @@ import {
 
 import "../styles/CourseDetailPage.css";
 
-export default function CourseDetailPage({ course, onNavigate, onOpenAuth }) {
+export default function CourseDetailPage({ course, onNavigate, onOpenAuth, session }) {
   const rootRef = useScrollReveal();
   const [query, setQuery] = useState("");
   const { notification, notify, dismiss } = useFeedback();
+  const isAdmin = session?.user?.role === "ADMIN";
+  const openLesson = (videoId) => onNavigate(learningUrl(course.id, videoId));
+  const signedIn = Boolean(session?.user);
+  const canLearn = isAdmin || (signedIn && course?.price === 0);
+  function startCourse(videoId) {
+    if (!signedIn) return onOpenAuth("login");
+    if (canLearn) return openLesson(videoId);
+    onNavigate(checkoutUrl(course.id));
+  }
   const onSignIn = () => onOpenAuth("login");
   const category = catalogCategories.find((item) => item.id === course?.category);
   const videos = course ? getCourseVideos(course.id) : [];
@@ -93,6 +102,7 @@ export default function CourseDetailPage({ course, onNavigate, onOpenAuth }) {
         Đến nội dung khóa học
       </a>
       <Header
+        session={session}
         query={query}
         onQueryChange={setQuery}
         onSearch={() => onNavigate(catalogUrl({ q: query.trim() }))}
@@ -188,7 +198,7 @@ export default function CourseDetailPage({ course, onNavigate, onOpenAuth }) {
                   </div>
                 </div>
               </div>
-              <CourseEnrollmentCard course={course} onSignIn={onSignIn} onShare={shareCourse} />
+              <CourseEnrollmentCard isAdmin={isAdmin} signedIn={signedIn} onStart={() => startCourse()} course={course} onShare={shareCourse} />
               <div className="course-body">
                 <nav className="course-section-nav" aria-label="Nội dung chi tiết">
                   <a href="#course-outcomes">Tổng quan</a>
@@ -198,7 +208,7 @@ export default function CourseDetailPage({ course, onNavigate, onOpenAuth }) {
                   <a href="#course-community">Đánh giá &amp; hỏi đáp</a>
                 </nav>
                 <CourseOverview course={course} presentation={presentation} />
-                <CourseVideos courseId={course.id} videos={videos} onSignIn={onSignIn} />
+                <CourseVideos canLearn={canLearn} signedIn={signedIn} onStart={startCourse} courseId={course.id} videos={videos} />
                 <CourseCommunity onSignIn={onSignIn} />
               </div>
             </div>
@@ -231,11 +241,7 @@ export default function CourseDetailPage({ course, onNavigate, onOpenAuth }) {
           </>
         )}
       </main>
-      <Footer
-        onOpenAuth={onOpenAuth}
-        onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))}
-        isCatalog
-      />
+      <Footer onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))} isCatalog />
       {notification && (
         <Toast key={notification.id} notification={notification} onDismiss={dismiss} />
       )}

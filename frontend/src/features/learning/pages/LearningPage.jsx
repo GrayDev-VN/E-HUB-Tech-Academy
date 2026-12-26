@@ -1,3 +1,4 @@
+import AccountAvatar from "@/components/layout/AccountAvatar.jsx";
 import { useCallback, useState } from "react";
 import {
   ArrowLeft,
@@ -12,9 +13,9 @@ import {
   Moon,
   NotebookPen,
   Play,
-  SquareTerminal,
   Sun,
 } from "lucide-react";
+import EHubLogoMark from "@/components/layout/EHubLogoMark.jsx";
 import LearningPlayer from "../components/LearningPlayer.jsx";
 import LearningNotes from "../components/LearningNotes.jsx";
 import LearningResources from "../components/LearningResources.jsx";
@@ -32,7 +33,7 @@ const tabs = [
   { id: "notes", label: "Ghi chú riêng", icon: NotebookPen },
   { id: "discussion", label: "Hỏi đáp", icon: MessageCircle },
 ];
-export default function LearningPage({ course, search, workspace, onNavigate, onOpenAuth }) {
+export default function LearningPage({ course, search, workspace, onNavigate, onOpenAuth, session }) {
   const videos = course ? getCourseVideos(course.id) : [];
   const requested = new URLSearchParams(search).get("video");
   const index = Math.max(
@@ -69,8 +70,8 @@ export default function LearningPage({ course, search, workspace, onNavigate, on
       </a>
       <header className="learning-header">
         <a href="/" className="learning-brand" aria-label="Trang chủ E-Hub">
-          <SquareTerminal size={24} />
-          <strong>E-HUB</strong>
+          <EHubLogoMark />
+          <strong>E-Hub</strong>
         </a>
         <span className="learning-header-course">{course?.title || "Phòng học"}</span>
         <a href="/forum">Diễn đàn</a>
@@ -81,13 +82,23 @@ export default function LearningPage({ course, search, workspace, onNavigate, on
         >
           {dark ? <Sun size={19} /> : <Moon size={19} />}
         </button>
-        <button type="button" className="learning-account" onClick={() => onOpenAuth("login")}>
-          Đăng nhập
-        </button>
+        {session?.user?.role === "ADMIN" && <a href="/admin">Về quản trị</a>}
+        {session?.user ? (
+          <AccountAvatar
+            key={session.user.id}
+            user={session.user}
+            session={session}
+            onOpenAuth={onOpenAuth}
+          />
+        ) : (
+          <button type="button" className="learning-account" onClick={() => onOpenAuth("login")}>
+            Đăng nhập
+          </button>
+        )}
       </header>
       <div className="workspace-preview-notice">
         <div>
-          <span>PHÒNG HỌC MẪU</span>Player được mô phỏng khi chưa có nguồn video. Ghi chú, đánh giá
+          <span>PHÒNG HỌC MẪU</span>Player được mô phỏng khi chưa có nguồn video. Ghi chú, đánh giá{" "}
           {import.meta.env.VITE_PREVIEW_COURSE_ID &&
           course?.id === import.meta.env.VITE_PREVIEW_COURSE_ID
             ? "chỉ giữ trong phiên này. Bình luận khóa học được lưu trên hệ thống."

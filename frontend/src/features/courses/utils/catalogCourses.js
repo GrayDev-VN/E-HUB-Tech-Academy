@@ -7,12 +7,13 @@ export const catalogCategories = [
   { id: "ai", label: "AI & Dữ liệu" },
 ];
 export const catalogSorts = [
+  { value: "createdAt,desc", label: "Mới nhất" },
   { value: "title,asc", label: "Tên khóa học A–Z" },
   { value: "price,asc", label: "Học phí tăng dần" },
   { value: "price,desc", label: "Học phí giảm dần" },
 ];
 export const CATALOG_PAGE_SIZE = 6;
-export function readCatalogFilters(search) {
+export function readCatalogFilters(search, categories = catalogCategories) {
   const params = new URLSearchParams(search);
   const number = (key) => {
     const raw = params.get(key);
@@ -22,7 +23,7 @@ export function readCatalogFilters(search) {
   };
   return {
     q: params.get("q") || "",
-    categoryId: catalogCategories.some((c) => c.id === params.get("categoryId"))
+    categoryId: categories.some((c) => c.id === params.get("categoryId"))
       ? params.get("categoryId")
       : "all",
     priceType: ["FREE", "PAID"].includes(params.get("priceType")) ? params.get("priceType") : "all",
@@ -31,7 +32,7 @@ export function readCatalogFilters(search) {
     page: Math.min(Number(number("page") || 0), 100000),
     sort: catalogSorts.some((s) => s.value === params.get("sort"))
       ? params.get("sort")
-      : "title,asc",
+      : "createdAt,desc",
   };
 }
 export function selectCatalogCourses(courses, filters) {
@@ -44,13 +45,15 @@ export function selectCatalogCourses(courses, filters) {
       (filters.minPrice === "" || course.price >= Number(filters.minPrice)) &&
       (filters.maxPrice === "" || course.price <= Number(filters.maxPrice)),
   );
-  matching.sort((a, b) =>
-    filters.sort === "price,asc"
-      ? a.price - b.price
-      : filters.sort === "price,desc"
-        ? b.price - a.price
-        : a.title.localeCompare(b.title, "vi"),
-  );
+  matching.sort((a, b) => {
+    if (filters.sort === "price,asc") return a.price - b.price;
+    if (filters.sort === "price,desc") return b.price - a.price;
+    if (filters.sort === "createdAt,desc") {
+      const byDate = (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+      if (byDate) return byDate;
+    }
+    return a.title.localeCompare(b.title, "vi");
+  });
   const totalPages = Math.ceil(matching.length / CATALOG_PAGE_SIZE);
   const page = Math.min(filters.page, Math.max(0, totalPages - 1));
   return {

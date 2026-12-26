@@ -1,9 +1,12 @@
+import AccountAvatar from "@/components/layout/AccountAvatar.jsx";
 import "./Header.css";
+import EHubLogoMark from "./EHubLogoMark.jsx";
 import { useEffect, useId, useRef, useState } from "react";
-import { Menu, Search, SquareTerminal, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 
 export default function Header({
   onOpenAuth,
+  session,
   query,
   onQueryChange,
   onSearch,
@@ -13,6 +16,7 @@ export default function Header({
   searchPlaceholder,
   searchLabel,
 }) {
+  const [logoutError, setLogoutError] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
@@ -53,11 +57,9 @@ export default function Header({
           href={isCatalog ? "/" : "#trang-chu"}
           aria-label="E-Hub Tech Academy, về đầu trang"
         >
-          <span className="home-logo-mark">
-            <SquareTerminal size={23} aria-hidden="true" />
-          </span>
+          <EHubLogoMark />
           <span>
-            <strong>E-HUB</strong>
+            <strong>E-Hub</strong>
             <small>TECH ACADEMY</small>
           </span>
         </a>
@@ -93,35 +95,61 @@ export default function Header({
               Diễn đàn tri thức
             </a>
           </div>
-          <form className="home-search" role="search" onSubmit={handleSearch}>
-            <input
-              type="search"
-              aria-label={searchLabel || "Tìm kiếm khóa học mẫu"}
-              placeholder={searchPlaceholder || "Tìm khóa học, kỹ năng, công nghệ..."}
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-            <button type="submit" aria-label={searchLabel || "Tìm khóa học"}>
-              <Search size={18} aria-hidden="true" />
-            </button>
-          </form>
-          <div className="home-nav-actions">
-            <button
-              className="home-button home-button-quiet"
-              type="button"
-              onClick={() => openAuth("login")}
-            >
-              Đăng nhập
-            </button>
-            <button
-              className="home-button home-button-primary"
-              type="button"
-              onClick={() => openAuth("register")}
-            >
-              Đăng ký
-            </button>
-          </div>
+          {onSearch && (
+            <form className="home-search" role="search" onSubmit={handleSearch}>
+              <input
+                type="search"
+                aria-label={searchLabel || "Tìm kiếm khóa học"}
+                placeholder={searchPlaceholder || "Tìm khóa học, kỹ năng, công nghệ..."}
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+              />
+              <button type="submit" aria-label={searchLabel || "Tìm khóa học"}>
+                <Search size={18} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+          {!session?.user && (
+            <div className="home-nav-actions">
+                <button
+                  className="home-button home-button-quiet"
+                  type="button"
+                  onClick={() => openAuth("login")}
+                >
+                  Đăng nhập
+                </button>
+                <button
+                  className="home-button home-button-primary"
+                  type="button"
+                  onClick={() => openAuth("register")}
+                >
+                  Đăng ký
+                </button>
+            </div>
+          )}
         </nav>
+        {session?.user && (
+          <div className="home-nav-actions home-account-actions">
+                {session.user.role === "ADMIN" && (
+                  <a className="home-button home-button-primary" href="/admin">
+                    Admin
+                  </a>
+                )}
+                <AccountAvatar
+                  key={session.user.id}
+                  user={session.user}
+                  session={session}
+                  onOpenAuth={onOpenAuth}
+                />
+                <button
+                  className="home-button home-button-quiet"
+                  onClick={() => session.logout().catch((error) => setLogoutError(error.message))}
+                >
+                  Đăng xuất
+                </button>
+                {logoutError && <span role="alert">{logoutError}</span>}
+          </div>
+        )}
       </div>
     </header>
   );

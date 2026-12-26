@@ -11,7 +11,7 @@
   padding: 32px;
 }
 .login-page {
-  --auth-primary: #113c9f;
+  --auth-primary: var(--ehub-primary);
   --auth-muted: #627087;
   display: grid;
   grid-template-columns: 48% 52%;
@@ -232,7 +232,7 @@
   gap: 7px;
 }
 .login-page .form-group label {
-  color: #243650;
+  color: var(--ehub-ink-secondary);
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
@@ -313,7 +313,7 @@
 }
 .login-page .password-toggle:hover {
   color: var(--auth-primary);
-  background: #113c9f06;
+  background: color-mix(in srgb, var(--ehub-primary) 2%, transparent);
 }
 .login-page .field-error {
   display: block;
@@ -605,7 +605,7 @@
 }
 .login-page .recovery-tips p {
   margin: 0 0 6px;
-  color: #243650;
+  color: var(--ehub-ink-secondary);
   font-weight: 600;
 }
 .login-page .recovery-tips ul {

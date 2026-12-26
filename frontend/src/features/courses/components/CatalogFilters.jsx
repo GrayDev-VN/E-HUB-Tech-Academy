@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
 
-export default function CatalogFilters({ filters, onChange, onReset }) {
+export default function CatalogFilters({ filters, categories, onChange, onReset }) {
   const [error, setError] = useState("");
-  function submitPrice(event) {
+  const [priceType, setPriceType] = useState(filters.priceType);
+
+  function submit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const minPrice = data.get("minPrice").trim();
@@ -13,82 +14,54 @@ export default function CatalogFilters({ filters, onChange, onReset }) {
       event.currentTarget.elements.maxPrice.focus();
       return;
     }
-    setError("");
-    onChange({ minPrice, maxPrice });
+    onChange({ q: data.get("q").trim(), categoryId: data.get("categoryId"), priceType, minPrice, maxPrice });
   }
+
   return (
-    <aside className="catalog-filters" aria-labelledby="catalog-filter-title">
-      <div className="catalog-filter-heading">
-        <h2 id="catalog-filter-title">
-          <SlidersHorizontal size={18} />
-          Bộ lọc khóa học
-        </h2>
-        <button type="button" className="home-text-button" onClick={onReset}>
-          Đặt lại
-        </button>
-      </div>
-      <fieldset>
-        <legend>Học phí</legend>
-        {[
-          ["all", "Tất cả học phí"],
-          ["FREE", "Miễn phí"],
-          ["PAID", "Có phí"],
-        ].map(([value, label]) => (
-          <label className="catalog-radio" key={value}>
-            <input
-              type="radio"
-              name="priceType"
-              value={value}
-              checked={filters.priceType === value}
-              onChange={() => onChange({ priceType: value })}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      <form onSubmit={submitPrice} onChange={() => setError("")}>
+    <aside className="catalog-filters" aria-label="Bộ lọc khóa học">
+      <form onSubmit={submit} onChange={() => setError("")}>
+        <label className="catalog-design-search">
+          Tìm theo tiêu đề
+          <input type="search" name="q" defaultValue={filters.q} placeholder="Ví dụ: Spring Boot" />
+        </label>
         <fieldset>
-          <legend>Khoảng học phí (VNĐ)</legend>
-          <label className="catalog-price-field">
-            Từ
-            <input
-              name="minPrice"
-              type="number"
-              min="0"
-              max="9007199254740991"
-              step="1"
-              placeholder="0"
-              defaultValue={filters.minPrice}
-            />
-          </label>
-          <label className="catalog-price-field">
-            Đến
-            <input
-              name="maxPrice"
-              type="number"
-              min="0"
-              max="9007199254740991"
-              step="1"
-              placeholder="Không giới hạn"
-              defaultValue={filters.maxPrice}
-              aria-invalid={!!error}
-              aria-describedby={error ? "catalog-price-error" : undefined}
-            />
-          </label>
-          {error && (
-            <p className="catalog-error" id="catalog-price-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="home-button home-button-secondary catalog-apply" type="submit">
-            Áp dụng khoảng giá
-          </button>
+          <legend>Danh mục</legend>
+          {categories.map(({ id, label }) => (
+            <label className="catalog-radio" key={id}>
+              <input type="radio" name="categoryId" value={id} defaultChecked={filters.categoryId === id} />
+              {label}
+            </label>
+          ))}
         </fieldset>
+        <fieldset>
+          <legend>Loại khóa</legend>
+          <div className="catalog-design-types">
+            {[["all", "Tất cả"], ["FREE", "Miễn phí"], ["PAID", "Trả phí"]].map(([type, label]) => (
+              <button key={type} type="button" aria-pressed={type === priceType} onClick={() => setPriceType(type)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Khoảng giá (VND)</legend>
+          <div className="catalog-design-prices">
+            <input aria-label="Giá từ" name="minPrice" type="number" min="0" max="9007199254740991" placeholder="Từ" defaultValue={filters.minPrice} />
+            <input aria-label="Giá đến" name="maxPrice" type="number" min="0" max="9007199254740991" placeholder="Đến"
+              defaultValue={filters.maxPrice} aria-invalid={!!error} aria-describedby={error ? "catalog-price-error" : undefined} />
+          </div>
+          {error && <p className="catalog-error" id="catalog-price-error" role="alert">{error}</p>}
+        </fieldset>
+        <div className="catalog-design-actions">
+          <button className="home-button course-design-primary" type="submit">Áp dụng</button>
+          <button className="home-button course-design-secondary" type="button" onClick={(event) => {
+            event.currentTarget.form.reset();
+            setError("");
+            setPriceType("all");
+            onReset();
+          }}>Xóa lọc</button>
+        </div>
       </form>
-      <div className="catalog-filter-note">
-        <strong>Chọn điều phù hợp với bạn.</strong>
-        <p>Bắt đầu từ khóa nền tảng, hoặc tìm chủ đề tiếp theo cho hành trình học của mình.</p>
-      </div>
     </aside>
   );
 }

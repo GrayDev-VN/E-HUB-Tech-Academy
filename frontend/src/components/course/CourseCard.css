@@ -14,14 +14,14 @@
 .home-course-image {
   position: relative;
   overflow: hidden;
-  background: #eef4fb;
+  background: var(--ehub-primary-soft);
 }
 .home-course-badge {
   position: absolute;
   top: 12px;
   left: 12px;
   border-radius: 5px;
-  background: #00288e;
+  background: var(--ehub-primary);
   color: #fff;
   padding: 3px 8px;
   font-size: 11px;
@@ -29,7 +29,7 @@
   line-height: 18px;
 }
 .home-course-badge--cloud {
-  background: #087d76;
+  background: var(--ehub-primary);
 }
 .home-course-badge--ai {
   background: #fff0bc;
@@ -74,7 +74,7 @@
   gap: 7px;
   margin: auto 0 20px;
   padding-top: 3px;
-  color: #087d76;
+  color: var(--ehub-primary);
   font-size: 12px;
   line-height: 18px;
   font-weight: 600;
@@ -99,7 +99,7 @@
 }
 .home-course-bottom strong {
   display: block;
-  color: #00288e;
+  color: var(--ehub-primary);
   font-size: 19px;
   line-height: 27px;
   font-weight: 700;
@@ -153,7 +153,7 @@
   text-decoration: none;
 }
 .home-course-title:hover {
-  color: #00288e;
+  color: var(--ehub-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

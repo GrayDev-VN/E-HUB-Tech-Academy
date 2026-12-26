@@ -1,9 +1,11 @@
 package com.ehub.controller;
 
+import com.ehub.controller.category.CategoryController;
+import com.ehub.controller.course.AdminCourseController;
 import com.ehub.exception.ErrorCode;
 import com.ehub.exception.GlobalExceptionHandler;
-import com.ehub.service.CategoryService;
-import com.ehub.service.CourseService;
+import com.ehub.service.category.CategoryService;
+import com.ehub.service.course.CourseService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -45,6 +47,14 @@ class CatalogErrorResponseTest {
         return new MockMultipartFile("video", "lesson.mp4", "video/mp4", new byte[]{1});
     }
 
+    private MockMultipartFile validMetadata() {
+        return metadata("""
+                {"categoryId":"00000000-0000-4000-8000-000000000001",
+                 "title":"Java","slug":"java","description":"Description",
+                 "syllabusText":"Syllabus","videoTitle":"Introduction"}
+                """);
+    }
+
     @Test
     void invalidCourseMetadataReturns400EnvelopeWithoutCallingService() throws Exception {
         mvc.perform(multipart("/api/v1/admin/courses").file(metadata("{}" )).file(video()))
@@ -56,12 +66,16 @@ class CatalogErrorResponseTest {
 
     @Test
     void missingVideoReturns400Envelope() throws Exception {
-        String valid = """
-                {"categoryId":"00000000-0000-4000-8000-000000000001",
-                 "title":"Java","slug":"java","description":"Description",
-                 "syllabusText":"Syllabus"}
-                """;
-        mvc.perform(multipart("/api/v1/admin/courses").file(metadata(valid)))
+        mvc.perform(multipart("/api/v1/admin/courses").file(validMetadata())
+                        .file(new MockMultipartFile("thumbnail", "cover.png", "image/png", new byte[]{1})))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.VALIDATION_FAILED.getCode()));
+        verifyNoInteractions(courses);
+    }
+
+    @Test
+    void missingCoverReturns400WithoutCallingService() throws Exception {
+        mvc.perform(multipart("/api/v1/admin/courses").file(validMetadata()).file(video()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCode.VALIDATION_FAILED.getCode()));
         verifyNoInteractions(courses);

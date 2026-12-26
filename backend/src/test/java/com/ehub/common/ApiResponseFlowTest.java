@@ -1,6 +1,6 @@
 package com.ehub.common;
 
-import com.ehub.dto.CreateCommentRequest;
+import com.ehub.dto.community.CreateCommentRequest;
 import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import com.ehub.exception.GlobalExceptionHandler;

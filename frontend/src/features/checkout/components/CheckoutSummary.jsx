@@ -144,10 +144,10 @@ export default function CheckoutSummary({ course, onSignIn, onCheck }) {
       <p className="checkout-login-caption">
         Nhấn để kiểm tra trạng thái giao dịch. Quyền học chỉ được cấp sau khi hệ thống xác nhận.
       </p>
-      <button className="home-text-button checkout-summary-signin" type="button" onClick={onSignIn}>
+      {onSignIn && <button className="home-text-button checkout-summary-signin" type="button" onClick={onSignIn}>
         <LockKeyhole size={13} aria-hidden="true" />
         Đăng nhập để thanh toán thật
-      </button>
+      </button>}
       <ul className="checkout-assurances">
         <li>
           <ShieldCheck size={17} aria-hidden="true" />

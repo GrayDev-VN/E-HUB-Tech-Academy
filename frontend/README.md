@@ -86,3 +86,11 @@ Cấu hình local bằng biến môi trường tiến trình hoặc frontend/.en
 Backend dùng cấu hình datasource hiện có và profile local. Chỉ chạy kiểm tra ghi trên database thử nghiệm riêng đã có schema/fixture, với Flyway tắt và ddl-auto=validate. Không có UUID, tên database hay credential thử nghiệm mặc định trong frontend.
 
 Các biến VITE_ được công khai trong bundle, chỉ chứa định danh và cấu hình không nhạy cảm. Không đặt mật khẩu hoặc secret trong các biến này. Kiểm tra tích hợp hiện dùng mock local, chưa xác minh JWT thật.
+
+## Admin preview
+
+Mở `/admin` khi chạy Vite. Các màn gồm dashboard, categories, courses (new/detail), media, taxonomy (topics/tags), users (list/detail), orders, refunds, notifications và settings.
+
+Đây là bản xem trước công khai dùng fixture riêng, chưa có xác thực ADMIN hoặc HTTP adapter. Không dùng để quản trị dữ liệu thật. Dữ liệu giữ khi chuyển màn trong Admin, đặt lại khi tải trang hoặc rời Admin. Chọn file chỉ kiểm tra loại/đuôi/dung lượng (7 MB theo backend hiện tại), chưa lưu nội dung file hoặc upload MinIO. Form tạo khóa chỉ hỗ trợ FREE; không có draft/publish, AuditLog hoặc moderation. Duyệt refund không mô phỏng callback SUCCESS hoặc thu hồi quyền học. Email settings là đề xuất UI, cần khớp allowlist backend trước tích hợp.
+
+Auth/principal, database riêng, signed video URL và payment sandbox là các bước tích hợp tiếp theo; chưa được triển khai bởi phần Admin preview. Trước khi nối API thật cần guard ADMIN và xử lý 401/403 tại backend lẫn frontend. Các thao tác mẫu không gọi API dù backend đang chạy.

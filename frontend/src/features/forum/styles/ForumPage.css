@@ -56,7 +56,7 @@
   font-size: 12px;
 }
 .forum-toolbar > div button[aria-pressed="true"] {
-  color: #2859aa;
+  color: var(--ehub-primary);
   background: #e7efff;
 }
 .forum-toolbar p {
@@ -119,7 +119,7 @@
   background: #edf3ff;
 }
 .forum-topic-list button[aria-pressed="true"] {
-  color: #295ba8;
+  color: var(--ehub-primary);
   background: #e8efff;
   font-weight: 600;
 }
@@ -144,7 +144,7 @@
 }
 .forum-tag-filter button[aria-pressed="true"],
 .forum-tag-picker button[aria-pressed="true"] {
-  background: #315ba8;
+  background: var(--ehub-primary);
   color: white;
 }
 .forum-feed {
@@ -166,7 +166,7 @@
   text-decoration: none;
 }
 .forum-post-card h2 a:hover {
-  color: #1c60af;
+  color: var(--ehub-primary);
 }
 .forum-post-excerpt {
   margin: 0 0 16px;
@@ -218,7 +218,7 @@
   margin-top: 12px;
 }
 .forum-tip {
-  background: linear-gradient(140deg, #123b99, #247e8d);
+  background: linear-gradient(140deg, var(--ehub-primary), var(--ehub-primary-light));
   color: #b1d6ec;
 }
 .forum-page .forum-tip h2 {
@@ -306,7 +306,7 @@
   cursor: pointer;
 }
 .forum-topic-picker input {
-  accent-color: #315ca9;
+  accent-color: var(--ehub-primary);
   margin-top: 4px;
 }
 .forum-topic-picker strong {
@@ -323,7 +323,7 @@
 .forum-topic-picker .is-selected {
   border-color: #557ab4;
   background: #e4edff;
-  color: #335fa3;
+  color: var(--ehub-primary);
 }
 .forum-topic-picker .workspace-error {
   grid-column: 1 / -1;
@@ -367,7 +367,7 @@
   width: 100%;
   height: 7px;
   margin-top: 11px;
-  accent-color: #238b80;
+  accent-color: var(--ehub-primary-light);
 }
 .forum-draft-check p {
   margin: 8px 0 0;

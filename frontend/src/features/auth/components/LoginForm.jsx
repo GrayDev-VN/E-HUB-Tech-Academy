@@ -44,11 +44,11 @@ export default function LoginForm({ onSubmit, onFeedback, onForgotPassword }) {
     setIsSubmitting(true);
     try {
       await onSubmit({ email: values.email.trim(), password: values.password });
-    } catch {
+    } catch (error) {
       onFeedback({
         type: "error",
         title: "Chưa thể đăng nhập",
-        message: "Đã có lỗi xảy ra. Vui lòng thử lại.",
+        message: error.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
       });
     } finally {
       submitting.current = false;

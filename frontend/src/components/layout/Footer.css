@@ -1,53 +1,62 @@
 /* footer styles: scoped ownership; responsive rules stay with their component. */
 .home-footer {
-  padding-block: 40px 24px;
-  background: #eef3ff;
+  padding-block: 24px 16px;
+  background: var(--ehub-primary-soft);
 }
 .home-footer-grid {
   display: grid;
-  grid-template-columns: 1.05fr 1fr 1fr 0.95fr;
-  gap: 44px;
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  gap: 28px;
 }
 .home-footer-grid h3 {
-  margin: 0 0 18px;
+  margin: 0 0 7px;
   color: #273d58;
   font-size: 13px;
-  letter-spacing: 0.5px;
   font-weight: 700;
 }
 .home-footer-grid p {
-  max-width: 250px;
-  margin: 16px 0 0;
+  max-width: 320px;
+  margin: 7px 0 0;
   color: #647187;
-  font-size: 15px;
-  line-height: 26px;
+  font-size: 13px;
+  line-height: 1.5;
 }
-.home-footer-grid button {
+.home-footer .home-logo strong {
+  font-family: inherit;
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+.home-footer-grid .footer-tagline {
+  color: var(--ehub-primary);
+  font-weight: 700;
+}
+.home-footer-grid :is(button, a:not(.home-logo)) {
   display: block;
-  margin: 0 0 10px;
-  padding: 0;
+  margin: 0;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: #647187;
-  font:
-    400 14px/23px "Inter",
-    sans-serif;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
   text-align: left;
   text-decoration: none;
 }
-.home-footer-grid button:hover {
-  color: #00288e;
+.home-footer-grid :is(button, a:not(.home-logo)):hover {
+  color: var(--ehub-primary);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.footer-legal {
+  color: #596984;
+}
 .home-footer-bottom {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 32px;
-  padding-top: 20px;
+  gap: 6px 16px;
+  margin-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid #e0e8f8;
   color: #707e95;
   font-size: 12px;
@@ -57,19 +66,12 @@
     gap: 25px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 700px) {
   .home-footer-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 30px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
   }
-}
-@media (max-width: 560px) {
-  .home-footer-grid {
-    gap: 28px 20px;
-  }
-  .home-footer-grid > div:first-child {
-    grid-column: 1 / -1;
-  }
+  .home-footer-grid > div:first-child,
   .home-footer-grid > div:last-child {
     grid-column: 1 / -1;
   }
@@ -77,7 +79,7 @@
     font-size: 12px;
   }
   .home-footer-bottom {
-    margin-top: 26px;
     font-size: 11px;
   }
 }
+

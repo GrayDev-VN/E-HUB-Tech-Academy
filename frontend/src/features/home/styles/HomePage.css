@@ -14,7 +14,7 @@
 .home-announcement p span {
   padding: 1px 9px;
   border-radius: 20px;
-  background: #00288e;
+  background: var(--ehub-primary);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
@@ -56,7 +56,7 @@
 }
 .home-community-badge svg {
   flex-shrink: 0;
-  color: #168e84;
+  color: var(--ehub-primary);
 }
 .home-hero h1 {
   margin: 24px 0 24px;
@@ -66,8 +66,8 @@
   letter-spacing: -1.4px;
 }
 .home-hero h1 span {
-  color: #00288e;
-  background: linear-gradient(110deg, #00288e 20%, #086e9c 65%, #087d76);
+  color: var(--ehub-primary);
+  background: linear-gradient(110deg, var(--ehub-primary) 20%, var(--ehub-primary-light) 65%, var(--ehub-primary));
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -98,7 +98,7 @@
   gap: 7px;
 }
 .home-hero-details svg {
-  color: #11968a;
+  color: var(--ehub-primary);
 }
 .home-code-scene {
   position: relative;
@@ -142,7 +142,7 @@
   background: #efae4d;
 }
 .home-window-dots i:nth-child(3) {
-  background: #2bbf9b;
+  background: var(--ehub-primary-light);
 }
 .home-code-body {
   padding: 18px 20px 17px;
@@ -163,7 +163,7 @@
   font-size: 10px;
 }
 .home-code-comment--mint {
-  color: #56c4b4;
+  color: var(--ehub-primary-light);
 }
 .home-code-indent {
   padding-left: 17px;
@@ -178,7 +178,7 @@
   margin-top: 14px;
 }
 .home-code-command > span:first-child {
-  color: #70d4c2;
+  color: var(--ehub-primary-light);
   margin-right: 7px;
 }
 .home-code-cursor {
@@ -186,7 +186,7 @@
   width: 6px;
   height: 12px;
   margin-left: 6px;
-  background: #70d4c2;
+  background: var(--ehub-primary-light);
   vertical-align: middle;
   animation: home-cursor 1.2s steps(2, start) infinite;
 }
@@ -197,7 +197,7 @@
   justify-content: flex-end;
   padding: 11px 18px;
   border-top: 1px solid #ffffff16;
-  color: #70c4c0;
+  color: var(--ehub-primary-light);
   font-size: 10px;
 }
 .home-floating-note {
@@ -220,7 +220,7 @@
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  color: #087d76;
+  color: var(--ehub-primary);
   background: #e7f4f1;
 }
 .home-floating-note strong {
@@ -255,10 +255,10 @@
   font-size: 13px;
 }
 .home-capabilities svg {
-  color: #0c8c84;
+  color: var(--ehub-primary);
 }
 .home-capabilities article:nth-child(1) svg {
-  color: #00288e;
+  color: var(--ehub-primary);
 }
 .home-capabilities article:nth-child(4) svg {
   color: #c78b23;
@@ -266,7 +266,7 @@
 .home-capabilities strong {
   display: block;
   margin: 9px 0 3px;
-  color: #00288e;
+  color: var(--ehub-primary);
   font-family: "Hanken Grotesk", sans-serif;
   font-size: 27px;
   line-height: 36px;
@@ -305,11 +305,11 @@
   height: 48px;
   margin-bottom: 23px;
   border-radius: 9px;
-  color: #00288e;
+  color: var(--ehub-primary);
   background: #e0e5ff;
 }
 .home-pillar--teal .home-pillar-icon {
-  color: #007a76;
+  color: var(--ehub-primary);
   background: #cbf5ed;
 }
 .home-pillar--amber .home-pillar-icon {
@@ -338,7 +338,7 @@
   border: 0;
   border-top: 1px solid #e6edfc;
   background: transparent;
-  color: #00288e;
+  color: var(--ehub-primary);
   font:
     500 14px/22px "Inter",
     sans-serif;
@@ -346,7 +346,7 @@
   text-decoration: none;
 }
 .home-pillar--teal button {
-  color: #007a76;
+  color: var(--ehub-primary);
 }
 .home-pillar--amber a {
   color: #93611e;
@@ -427,7 +427,7 @@
   padding: 3px 10px;
   border-radius: 20px;
   background: #ddfbf4;
-  color: #087d76;
+  color: var(--ehub-primary);
   font-size: 12px;
   font-weight: 600;
 }
@@ -456,18 +456,18 @@
   gap: 5px;
 }
 .home-finder-benefits svg {
-  color: #13a48e;
+  color: var(--ehub-primary-light);
 }
 .home-finder-form {
   padding: 26px 28px;
   border-radius: 13px;
-  background: #eef3ff;
+  background: var(--ehub-primary-soft);
 }
 .home-finder-progress {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #00288e;
+  color: var(--ehub-primary);
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 23px;
@@ -484,7 +484,7 @@
 }
 .home-finder-progress i.is-active {
   width: 26px;
-  background: #00288e;
+  background: var(--ehub-primary);
 }
 .home-finder-form fieldset {
   margin: 0;
@@ -523,7 +523,7 @@
   height: 16px;
   margin: 0;
   flex-shrink: 0;
-  accent-color: #00288e;
+  accent-color: var(--ehub-primary);
 }
 .home-finder-actions {
   display: flex;
@@ -576,13 +576,13 @@
   width: 43px;
   height: 43px;
   border-radius: 50%;
-  color: #00288e;
+  color: var(--ehub-primary);
   background: #e1e6ff;
   font-size: 13px;
   font-weight: 700;
 }
 .home-review-card:nth-child(2) .home-review-author > span {
-  color: #087d76;
+  color: var(--ehub-primary);
   background: #c7f2eb;
 }
 .home-review-author strong,

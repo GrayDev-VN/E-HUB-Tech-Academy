@@ -32,3 +32,32 @@ test("titles follow the selected course or discussion without depending on the D
   );
   assert.ok(getPageTitle({ name: "course-detail" }).includes("E-Hub"));
 });
+
+test("admin routes expose only approved sections and course/user detail routes", () => {
+  assert.deepEqual(resolveAppRoute("/admin/"), {
+    name: "admin",
+    section: "dashboard",
+    id: undefined,
+  });
+  assert.equal(resolveAppRoute("/admin/courses/new").id, "new");
+  assert.equal(resolveAppRoute("/admin/users/user-linh").section, "users");
+  for (const section of [
+    "categories",
+    "media",
+    "taxonomy",
+    "orders",
+    "refunds",
+    "notifications",
+    "settings",
+  ]) {
+    assert.equal(resolveAppRoute(`/admin/${section}`).name, "admin");
+    assert.equal(resolveAppRoute(`/admin/${section}/unsupported`), null);
+  }
+  for (const path of [
+    "/admin/audit",
+    "/admin/moderation",
+    "/admin/courses/a/b",
+    "/admin/courses/%2F",
+  ])
+    assert.equal(resolveAppRoute(path), null);
+});

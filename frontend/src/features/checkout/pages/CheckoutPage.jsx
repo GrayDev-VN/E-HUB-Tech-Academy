@@ -96,15 +96,16 @@ function CheckoutContent({ course, onSignIn, onPaymentSuccess }) {
   );
 }
 
-export default function CheckoutPage({ course, onNavigate, onOpenAuth }) {
+export default function CheckoutPage({ course, onNavigate, onOpenAuth, session }) {
   const [query, setQuery] = useState("");
-  const onSignIn = () => onOpenAuth("login");
+  const onSignIn = session?.user ? undefined : () => onOpenAuth("login");
   return (
     <div className="home-page checkout-page">
       <a className="home-skip-link" href="#checkout-content">
         Đến nội dung thanh toán
       </a>
       <Header
+        session={session}
         query={query}
         onQueryChange={setQuery}
         onSearch={() => onNavigate(catalogUrl({ q: query.trim() }))}
@@ -143,13 +144,19 @@ export default function CheckoutPage({ course, onNavigate, onOpenAuth }) {
             </p>
             {course ? (
               <>
-                <button
-                  className="home-button home-button-primary"
-                  type="button"
-                  onClick={onSignIn}
-                >
-                  Đăng nhập để đăng ký học
-                </button>
+                {onSignIn ? (
+                  <button
+                    className="home-button home-button-primary"
+                    type="button"
+                    onClick={onSignIn}
+                  >
+                    Đăng nhập để đăng ký học
+                  </button>
+                ) : (
+                  <a className="home-button home-button-primary" href={courseDetailUrl(course.id)}>
+                    Xem khóa học để đăng ký
+                  </a>
+                )}
                 <a className="home-text-button" href={courseDetailUrl(course.id)}>
                   Về chi tiết khóa học
                 </a>
@@ -175,11 +182,7 @@ export default function CheckoutPage({ course, onNavigate, onOpenAuth }) {
           </span>
         </div>
       </main>
-      <Footer
-        onOpenAuth={onOpenAuth}
-        onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))}
-        isCatalog
-      />
+      <Footer onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))} isCatalog />
     </div>
   );
 }

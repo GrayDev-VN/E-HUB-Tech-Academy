@@ -1,13 +1,11 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Search, SearchX, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import Header from "@/components/layout/Header.jsx";
 import Footer from "@/components/layout/Footer.jsx";
 import CourseCard from "@/components/course/CourseCard.jsx";
 import CatalogFilters from "../components/CatalogFilters.jsx";
-import { getCourses } from "@/services/courseService.js";
 import {
   CATALOG_PAGE_SIZE,
-  catalogCategories,
   catalogSorts,
   catalogUrl,
   readCatalogFilters,
@@ -15,12 +13,15 @@ import {
 } from "../utils/catalogCourses.js";
 import useScrollReveal from "@/hooks/useScrollReveal.js";
 import "../styles/CoursesPage.css";
+import "../styles/LiveCoursePage.css";
 
-const catalogDemoCourses = getCourses();
-
-export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
-  const filters = readCatalogFilters(search);
-  const result = selectCatalogCourses(catalogDemoCourses, filters);
+export default function CoursesPage({ search, onNavigate, onOpenAuth, catalog = {}, session }) {
+  const categories = [
+    { id: "all", label: "Tất cả" },
+    ...(catalog.categories ?? []).map(({ slug, name }) => ({ id: slug, label: name })),
+  ];
+  const filters = readCatalogFilters(search, categories);
+  const result = selectCatalogCourses(catalog.courses ?? [], filters);
   const rootRef = useScrollReveal();
   const resultsRef = useRef(null);
   const [headerDraft, setHeaderDraft] = useState({ source: filters.q, value: filters.q });
@@ -37,16 +38,13 @@ export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
   function reset() {
     onNavigate("/courses", { scroll: false });
   }
-  function submitSearch(event) {
-    event.preventDefault();
-    update({ q: new FormData(event.currentTarget).get("q").trim() });
-  }
   return (
-    <div className="home-page catalog-page" ref={rootRef}>
+    <div className="home-page catalog-page course-catalog-design" ref={rootRef}>
       <a className="home-skip-link" href="#catalog-content">
         Đến danh sách khóa học
       </a>
       <Header
+        session={session}
         query={headerQuery}
         onQueryChange={(value) => setHeaderDraft({ source: filters.q, value })}
         onSearch={() => update({ q: headerQuery.trim() }, true)}
@@ -54,70 +52,18 @@ export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
         isCatalog
       />
       <main className="home-container catalog-main" id="catalog-content" tabIndex={-1}>
+        {catalog.error && <p role="alert">{catalog.error}</p>}
+        {catalog.loading && <p role="status">Đang tải khóa học…</p>}
         <nav className="catalog-breadcrumb" aria-label="Đường dẫn">
           <a href="/">Trang chủ</a>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">Khám phá khóa học</span>
+          <span aria-current="page">Khóa học</span>
         </nav>
-        <section className="catalog-banner" aria-labelledby="catalog-title">
-          <div>
-            <span className="catalog-eyebrow">
-              <Sparkles size={15} />
-              HỌC HÔM NAY, TIẾN XA NGÀY MAI
-            </span>
-            <h1 id="catalog-title">
-              Bước tiếp theo của bạn
-              <br />
-              bắt đầu từ một khóa học.
-            </h1>
-            <p>
-              Khám phá Backend, Cloud và AI. Chọn chủ đề phù hợp, học theo nhịp độ của riêng bạn.
-            </p>
-            <a className="home-button" href="#catalog-results">
-              Khám phá ngay
-              <ArrowRight size={17} />
-            </a>
-          </div>
-          <div className="catalog-banner-art" aria-hidden="true">
-            <span className="catalog-orbit" />
-            <span className="catalog-orbit catalog-orbit-two" />
-            <BookOpen size={68} strokeWidth={1.3} />
-            <span className="catalog-art-label">LEARN. BUILD. GROW.</span>
-          </div>
-        </section>
-        <section className="catalog-search-panel" aria-label="Tìm kiếm và chọn chủ đề">
-          <form className="catalog-search-form" onSubmit={submitSearch}>
-            <div className="catalog-search-input">
-              <Search size={20} aria-hidden="true" />
-              <input
-                key={filters.q}
-                type="search"
-                name="q"
-                defaultValue={filters.q}
-                aria-label="Tìm kiếm khóa học"
-                placeholder="Bạn muốn học gì hôm nay?"
-              />
-            </div>
-            <button className="home-button home-button-primary" type="submit">
-              Tìm kiếm
-            </button>
-          </form>
-          <div className="catalog-categories" role="group" aria-label="Chủ đề khóa học">
-            {catalogCategories.map((category) => (
-              <button
-                type="button"
-                key={category.id}
-                aria-pressed={filters.categoryId === category.id}
-                onClick={() => update({ categoryId: category.id })}
-              >
-                {category.label}
-              </button>
-            ))}
-          </div>
-        </section>
+        <h1 className="catalog-design-title">Tất cả khóa học</h1>
         <div className="catalog-layout">
           <CatalogFilters
-            key={`${filters.minPrice}:${filters.maxPrice}`}
+            key={search}
+            categories={categories}
             filters={filters}
             onChange={update}
             onReset={reset}
@@ -126,18 +72,15 @@ export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
             className="catalog-results"
             id="catalog-results"
             ref={resultsRef}
-            aria-labelledby="catalog-results-heading"
+            aria-label="Kết quả tìm kiếm"
           >
             <div className="catalog-results-top">
               <div>
-                <h2 id="catalog-results-heading">
-                  Khám phá khóa học <span>{result.total}</span>
-                </h2>
                 <p role="status">
-                  {result.total
-                    ? `Hiển thị ${result.page * CATALOG_PAGE_SIZE + 1}–${Math.min((result.page + 1) * CATALOG_PAGE_SIZE, result.total)} trong ${result.total} khóa học mẫu`
+                  {catalog.loading ? "Đang tải danh sách" : catalog.error ? "Chưa tải được danh sách" : result.total
+                    ? `Hiển thị ${result.page * CATALOG_PAGE_SIZE + 1}–${Math.min((result.page + 1) * CATALOG_PAGE_SIZE, result.total)} trong ${result.total} khóa học`
                     : "Không có khóa học phù hợp"}
-                  {filters.q && ` cho “${filters.q}”`}
+                  {!catalog.loading && !catalog.error && filters.q && ` cho “${filters.q}”`}
                 </p>
               </div>
               <label className="catalog-sort">
@@ -154,11 +97,10 @@ export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
                 </select>
               </label>
             </div>
-            <p className="home-preview-label">Nội dung và học phí minh họa cho bản xem trước.</p>
-            {result.total ? (
+            {catalog.loading || catalog.error ? null : result.total ? (
               <div className="catalog-course-grid" key={search}>
-                {result.courses.map((course, index) => (
-                  <CourseCard key={course.id} course={course} revealIndex={index} />
+                {result.courses.map((course) => (
+                  <CourseCard key={course.id} course={course} catalog />
                 ))}
               </div>
             ) : (
@@ -205,11 +147,7 @@ export default function CoursesPage({ search, onNavigate, onOpenAuth }) {
           </section>
         </div>
       </main>
-      <Footer
-        onOpenAuth={onOpenAuth}
-        onChooseCategory={(categoryId) => update({ categoryId }, true)}
-        isCatalog
-      />
+      <Footer onChooseCategory={(categoryId) => update({ categoryId }, true)} isCatalog />
     </div>
   );
 }

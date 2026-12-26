@@ -14,16 +14,45 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update    # Hibernate tự tạo/cập nhật schema từ entity; không chạy SQL migration.
+      ddl-auto: validate
+
+  mail:
+    host: "${SPRING_MAIL_HOST:}"
+    port: "${SPRING_MAIL_PORT:587}"
+    username: "${SPRING_MAIL_USERNAME:}"
+    password: "${SPRING_MAIL_PASSWORD:}"
+    properties:
+      "[mail.smtp.auth]": "${EHUB_SMTP_AUTH:true}"
+      "[mail.smtp.starttls.enable]": "${EHUB_SMTP_STARTTLS:true}"
+      "[mail.smtp.starttls.required]": "${EHUB_SMTP_STARTTLS:true}"
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.connectiontimeout]": 3000
+      "[mail.smtp.timeout]": 3000
+      "[mail.smtp.writetimeout]": 3000
 
   servlet:
     multipart:
-      max-file-size: 7MB      # Mỗi file tối đa 7 MB; vượt giới hạn trả HTTP 413.
-      max-request-size: 8MB   # Toàn bộ request (video + metadata) tối đa 8 MB.
+      max-file-size: ${EHUB_UPLOAD_MAX_FILE_SIZE:512MB}
+      max-request-size: ${EHUB_UPLOAD_MAX_REQUEST_SIZE:520MB}
 
 app:
+    frontend-url: "${EHUB_FRONTEND_URL:http://localhost:5173}"
+    auth:
+      cookie-secure: ${EHUB_AUTH_COOKIE_SECURE:false}
+      refresh-token-days: ${EHUB_REFRESH_TOKEN_DAYS:30}
+    mail:
+      from: "${EHUB_MAIL_FROM:}"
+      support-to: "${EHUB_SUPPORT_EMAIL:ndtoan.work@gmail.com}"
     minio:
-      endpoint: "http://localhost:${MINIO_API_PORT:9000}" # Dia chi MinIO local trong Compose
+      endpoint: "${MINIO_ENDPOINT:http://localhost:${MINIO_API_PORT:9000}}" # Co the ghi de bang MINIO_ENDPOINT
       access-key: "${MINIO_ROOT_USER}"    # Doc tu .env; khong ghi gia tri that vao yml
       secret-key: "${MINIO_ROOT_PASSWORD}"
       bucket: "${MINIO_BUCKET}"           # ehub-media
+    payos:
+      client-id: "${PAYOS_CLIENT_ID:}"
+      api-key: "${PAYOS_API_KEY:}"
+      checksum-key: "${PAYOS_CHECKSUM_KEY:}"
+      payout-checksum-key: "${PAYOS_PAYOUT_CHECKSUM_KEY:}"
+      return-url: "${PAYOS_RETURN_URL:http://localhost:5173/payment/return}"
+      cancel-url: "${PAYOS_CANCEL_URL:http://localhost:5173/payment/cancel}"
+      enabled: ${PAYOS_ENABLED:false}

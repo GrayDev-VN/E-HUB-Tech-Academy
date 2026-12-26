@@ -1,0 +1,33 @@
+.course-type-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1.86;
+  padding: clamp(14px, 2vw, 20px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ehub-primary-soft-strong);
+  color: var(--ehub-primary);
+}
+.course-type-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.course-type-cover span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.course-type-cover[data-palette="sand"] { background: var(--ehub-primary-soft); color: var(--ehub-primary); }
+.course-type-cover[data-palette="blue"] { background: var(--ehub-primary-soft-strong); color: var(--ehub-primary); }
+.course-type-cover[data-palette="mint"] { background: var(--ehub-primary-soft); color: var(--ehub-primary); }
+.course-type-cover[data-palette="lavender"] { background: var(--ehub-primary-soft-strong); color: var(--ehub-primary); }
+.course-type-cover[data-palette="sage"] { background: var(--ehub-primary-soft); color: var(--ehub-primary); }

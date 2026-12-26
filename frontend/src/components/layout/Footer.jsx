@@ -1,24 +1,28 @@
 import "./Footer.css";
-import { SquareTerminal } from "lucide-react";
+import EHubLogoMark from "./EHubLogoMark.jsx";
 
 const currentYear = new Date().getFullYear();
 
-export default function Footer({ onOpenAuth, onChooseCategory, isCatalog = false }) {
+export default function Footer({ onChooseCategory, isCatalog = false }) {
+  const home = isCatalog ? "/" : "";
+
   return (
     <footer className="home-footer">
       <div className="home-container">
         <div className="home-footer-grid">
           <div>
-            <a className="home-logo" href={isCatalog ? "/" : "#trang-chu"}>
-              <span className="home-logo-mark">
-                <SquareTerminal size={20} aria-hidden="true" />
-              </span>
-              <strong>E-HUB</strong>
+            <a className="home-logo" href={home || "#trang-chu"}>
+              <EHubLogoMark />
+              <strong>E-HUB Tech Academy</strong>
             </a>
-            <p>Nền tảng học công nghệ qua video, tài liệu và cộng đồng chia sẻ kiến thức.</p>
+            <p className="footer-tagline">Learn. Build. Grow.</p>
+            <p>
+              Nền tảng học công nghệ thực chiến, kết nối kiến thức với thực tiễn, giúp bạn phát
+              triển kỹ năng và tự tin xây dựng sự nghiệp trong lĩnh vực công nghệ.
+            </p>
           </div>
           <div>
-            <h3>CHƯƠNG TRÌNH ĐÀO TẠO</h3>
+            <h3>Khám phá</h3>
             <button type="button" onClick={() => onChooseCategory("backend")}>
               Backend &amp; Microservices
             </button>
@@ -26,32 +30,26 @@ export default function Footer({ onOpenAuth, onChooseCategory, isCatalog = false
               Cloud &amp; DevOps
             </button>
             <button type="button" onClick={() => onChooseCategory("ai")}>
-              AI &amp; Dữ liệu
+              AI &amp; Data Engineering
             </button>
-            <a href="/courses">Khám phá khóa học mẫu</a>
+            <a href="/courses">Tất cả khóa học</a>
           </div>
           <div>
-            <h3>HỆ SINH THÁI TRI THỨC</h3>
-            <a href={isCatalog ? "/#triet-ly" : "#triet-ly"}>Triết lý học tập</a>
-            <a href={isCatalog ? "/#goi-y" : "#goi-y"}>Tìm điểm bắt đầu</a>
-            <a href="/forum">Diễn đàn tri thức</a>
+            <h3>Cộng đồng</h3>
+            <a href="/forum">Diễn đàn thảo luận</a>
+            <a href="/forum/new">Chia sẻ kiến thức</a>
+            <a href="/forum?topicId=qa">Hỏi đáp cùng cộng đồng</a>
           </div>
           <div>
-            <h3>TÀI KHOẢN &amp; HỖ TRỢ</h3>
-            <button type="button" onClick={() => onOpenAuth("login")}>
-              Đăng nhập
-            </button>
-            <button type="button" onClick={() => onOpenAuth("register")}>
-              Tạo tài khoản
-            </button>
-            <button type="button" onClick={() => onOpenAuth("forgot-password")}>
-              Quên mật khẩu
-            </button>
+            <h3>Về E-HUB</h3>
+            <a href={home + "#home-heading"}>Giới thiệu</a>
+            <a href={home + "#triet-ly"}>Triết lý đào tạo</a>
+            <a href={home + "#goi-y"}>Lộ trình học tập</a>
           </div>
         </div>
         <div className="home-footer-bottom">
-          <span>© {currentYear} E-Hub Tech Academy.</span>
-          <span>Học công nghệ. Xây nền tảng. Cùng tiến xa.</span>
+          <span>© {currentYear} E-HUB Tech Academy. All rights reserved.</span>
+          <span className="footer-legal">Điều khoản sử dụng · Chính sách bảo mật</span>
         </div>
       </div>
     </footer>

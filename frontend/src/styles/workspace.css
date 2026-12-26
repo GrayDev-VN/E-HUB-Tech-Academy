@@ -1,7 +1,7 @@
 .workspace-page {
-  --workspace-text: #294764;
-  --workspace-muted: #63788f;
-  --workspace-border: #e4ebf7;
+  --workspace-text: var(--ehub-ink-secondary);
+  --workspace-muted: var(--ehub-muted);
+  --workspace-border: var(--ehub-line);
 }
 .workspace-page :is(button, input, textarea, select),
 .workspace-confirm-dialog :is(button, input, textarea) {
@@ -22,10 +22,10 @@
   display: block;
   width: 100%;
   padding: 15px;
-  border: 1px solid #dce6f5;
+  border: 1px solid var(--ehub-line-strong);
   border-radius: 10px;
-  background: #f6f9ff;
-  color: #244666;
+  background: var(--ehub-surface-subtle);
+  color: var(--ehub-ink-secondary);
   font:
     400 14px/1.9 "Inter",
     sans-serif;
@@ -35,13 +35,13 @@
   min-height: 100px;
 }
 .workspace-page :is(input, textarea)[aria-invalid="true"] {
-  border-color: #cc6072;
+  border-color: var(--ehub-danger-line);
 }
 .workspace-preview-notice {
   padding: 10px 24px;
-  border-bottom: 1px solid #dfeaf5;
-  background: #edf7f7;
-  color: #588087;
+  border-bottom: 1px solid var(--ehub-line);
+  background: var(--ehub-primary-soft);
+  color: var(--ehub-muted);
   font-size: 11px;
   line-height: 1.8;
 }
@@ -55,7 +55,7 @@
   font-size: 9px;
   letter-spacing: 0.7px;
   font-weight: 700;
-  color: #247e77;
+  color: var(--ehub-primary);
 }
 .workspace-panel {
   padding: 24px;
@@ -67,11 +67,11 @@
   margin: 0 0 18px;
   font-size: 21px;
   line-height: 1.5;
-  color: #2d4c6b;
+  color: var(--ehub-ink-secondary);
 }
 .workspace-page .workspace-panel > h3 {
   margin-top: 0;
-  color: #365775;
+  color: var(--ehub-ink-secondary);
   font-size: 17px;
 }
 .workspace-page .workspace-section-heading {
@@ -92,17 +92,17 @@
 .workspace-section-heading h2 > span {
   padding: 2px 8px;
   border-radius: 6px;
-  color: #305baf;
-  background: #e2ecff;
+  color: var(--ehub-primary);
+  background: var(--ehub-primary-soft-strong);
   font-size: 11px;
 }
 .workspace-section-heading > label {
   font-size: 19px;
   font-weight: 600;
-  color: #345271;
+  color: var(--ehub-ink-secondary);
 }
 .workspace-section-heading :is(small, span) {
-  color: #6a7e96;
+  color: var(--ehub-muted);
   font-size: 11px;
 }
 .workspace-muted,
@@ -119,20 +119,20 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #278e83;
+  color: var(--ehub-primary);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 1px;
 }
 .workspace-error {
   margin: 10px 0 0;
-  color: #bc4058;
+  color: var(--ehub-danger);
   font-size: 12px;
   line-height: 1.8;
 }
 .workspace-feedback {
   min-height: 18px;
-  color: #258977;
+  color: var(--ehub-success);
   font-size: 11px;
   line-height: 1.8;
 }
@@ -149,12 +149,12 @@
   justify-content: center;
   gap: 14px;
   padding: 44px 24px;
-  color: #6c88a6;
+  color: var(--ehub-muted);
   text-align: center;
 }
 .workspace-empty :is(h1, h2, h3) {
   margin: 0;
-  color: #3b5e7e;
+  color: var(--ehub-ink-secondary);
 }
 .workspace-empty p {
   max-width: 480px;
@@ -168,14 +168,14 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 0 0 24px;
-  color: #7890aa;
+  color: var(--ehub-muted);
   font-size: 12px;
 }
 .workspace-breadcrumb a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #4e7094;
+  color: var(--ehub-primary-light);
   text-decoration: none;
 }
 .workspace-author {
@@ -190,8 +190,8 @@
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  color: #3d6ca5;
-  background: #e3edff;
+  color: var(--ehub-primary-light);
+  background: var(--ehub-primary-soft);
   font-size: 12px;
   font-weight: 600;
 }
@@ -200,21 +200,21 @@
 }
 .workspace-author strong {
   display: block;
-  color: #3c5a79;
+  color: var(--ehub-ink-secondary);
   font-size: 12px;
 }
 .workspace-author small {
   display: block;
   margin-top: 4px;
-  color: #6b7e97;
+  color: var(--ehub-muted);
   font-size: 10px;
   line-height: 1.7;
 }
 .workspace-sample-tag {
   padding: 4px 8px;
   border-radius: 20px;
-  color: #269b87;
-  background: #dcf5ed;
+  color: var(--ehub-primary);
+  background: var(--ehub-primary-soft);
   font-size: 9px;
   font-weight: 500;
 }

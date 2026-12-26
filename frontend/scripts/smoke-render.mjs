@@ -1,7 +1,8 @@
-﻿import { createServer } from "vite";
+import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import assert from "node:assert/strict";
+import { forumTags, forumTopics } from "../src/mocks/forum.js";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 try {
   const { getCourses } = await server.ssrLoadModule("/src/services/courseService.js");
@@ -9,7 +10,13 @@ try {
     "/src/app/providers/demoWorkspaceReducer.js",
   );
   const workspace = createInitialDemoState();
-  const shared = { workspace, search: "", onNavigate() {}, onOpenAuth() {} };
+  const shared = {
+    workspace: { ...workspace, topics: forumTopics, tags: forumTags, loading: false, loadReplies: async () => {} },
+    search: "",
+    onNavigate() {},
+    onOpenAuth() {},
+    session: { checking: false, token: "", user: null },
+  };
   const course = getCourses()[0];
   const cases = [
     ["home", "HomePage", { onBrowseCourses() {} }],
@@ -32,12 +39,37 @@ try {
     ["auth", "ForgotPasswordPage", {}],
     ["auth", "ResetPasswordPage", { isPreview: true }],
   ];
+  const adminSession = { token: "render-test", user: { displayName: "Admin test" } };
+  for (const section of [
+    "dashboard",
+    "categories",
+    "courses",
+    "media",
+    "taxonomy",
+    "users",
+    "orders",
+    "refunds",
+    "notifications",
+    "settings",
+  ])
+    cases.push(["admin", "AdminPage", { section, session: adminSession }]);
+  for (const [section, id] of [
+    ["courses", "new"],
+    ["courses", "course-java"],
+    ["courses", "missing"],
+    ["users", "user-linh"],
+    ["users", "missing"],
+  ])
+    cases.push(["admin", "AdminPage", { section, id, session: adminSession }]);
   for (const [feature, page, props] of cases) {
     const { default: Page } = await server.ssrLoadModule(
       `/src/features/${feature}/pages/${page}.jsx`,
     );
     const html = renderToStaticMarkup(createElement(Page, { ...shared, ...props }));
-    assert.ok(html.includes("<h1"), `${page} must include its page heading.`);
+    assert.ok(
+      html.includes("<h1") || (page === "AdminPage" && html.includes("Đang tải dữ liệu quản trị")),
+      `${page} must include its page heading.`,
+    );
     assert.ok(!html.includes(">undefined<"), `${page} renders undefined content.`);
   }
   console.log(`Render checks passed: ${cases.length} screens and state variants.`);

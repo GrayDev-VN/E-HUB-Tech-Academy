@@ -4,6 +4,9 @@ import CourseCard from "@/components/course/CourseCard.jsx";
 export default function FeaturedCourses({
   onBrowse,
   courses,
+  categories = [],
+  error,
+  loading,
   query,
   priceType,
   category,
@@ -23,19 +26,20 @@ export default function FeaturedCourses({
           <h2 id="courses-heading">Khóa học chuyên sâu, kiến thức thực tế.</h2>
         </div>
         <button className="home-text-button" type="button" onClick={onBrowse}>
-          Xem tất cả khóa học mẫu
+          Xem tất cả khóa học
         </button>
       </div>
       <div className="home-courses-toolbar">
-        <p className="home-preview-label">Khóa học &amp; học phí minh họa cho bản xem trước.</p>
         <div className="home-course-filters">
           <label>
             Chủ đề
             <select value={category} onChange={(event) => onCategoryChange(event.target.value)}>
               <option value="all">Tất cả chủ đề</option>
-              <option value="backend">Backend</option>
-              <option value="cloud">Cloud &amp; DevOps</option>
-              <option value="ai">AI &amp; Dữ liệu</option>
+              {categories.map(({ slug, name }) => (
+                <option key={slug} value={slug}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -50,10 +54,14 @@ export default function FeaturedCourses({
       </div>
       {(query || category !== "all" || priceType !== "all") && (
         <p className="home-search-summary" role="status">
-          {courses.length} khóa học mẫu phù hợp{query ? ` với “${query}”` : ""}.
+          {courses.length} khóa học phù hợp{query ? ` với “${query}”` : ""}.
         </p>
       )}
-      {courses.length ? (
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : loading ? (
+        <p role="status">Đang tải khóa học…</p>
+      ) : courses.length ? (
         <div className="home-course-grid">
           {courses.map((course, index) => (
             <CourseCard revealIndex={index} key={course.id} course={course} />
@@ -63,7 +71,7 @@ export default function FeaturedCourses({
         <div className="home-courses-empty" role="status">
           <SearchX size={32} aria-hidden="true" />
           <h3>Chưa tìm thấy khóa học phù hợp</h3>
-          <p>Thử từ khóa khác hoặc bỏ bộ lọc để khám phá các khóa học mẫu.</p>
+          <p>Thử từ khóa khác hoặc bỏ bộ lọc để khám phá các khóa học.</p>
           <button className="home-button home-button-secondary" type="button" onClick={onReset}>
             Bỏ bộ lọc
           </button>

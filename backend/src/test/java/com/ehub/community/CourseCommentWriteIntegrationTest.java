@@ -1,12 +1,12 @@
 package com.ehub.community;
 
-import com.ehub.dto.LearnerContext;
+import com.ehub.dto.user.LearnerContext;
 import com.ehub.exception.ErrorCode;
-import com.ehub.service.CurrentLearnerProvider;
+import com.ehub.service.user.CurrentLearnerProvider;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import static org.mockito.Mockito.when;
-import com.ehub.entity.CourseComment;
-import com.ehub.repository.CourseCommentRepository;
+import com.ehub.entity.community.CourseComment;
+import com.ehub.repository.community.CourseCommentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
