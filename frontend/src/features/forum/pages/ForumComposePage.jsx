@@ -3,15 +3,14 @@ import { ArrowLeft, Check, Send, ShieldCheck } from "lucide-react";
 import ForumShell from "../components/ForumShell.jsx";
 import MarkdownEditor from "@/components/editor/MarkdownEditor.jsx";
 import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
-import { getForumTags, getForumTopics } from "@/services/forumService.js";
 import { forumPostUrl } from "@/lib/routes.js";
 import { validatePost } from "../utils/validation.js";
-const forumTags = getForumTags();
-const forumTopics = getForumTopics();
 
-export default function ForumComposePage({ workspace, postId, onNavigate, onOpenAuth }) {
+export default function ForumComposePage({ workspace, postId, onNavigate, onOpenAuth, session }) {
+  const forumTags = workspace.tags;
+  const forumTopics = workspace.topics;
   const existing = workspace.posts.find((p) => p.id === postId);
-  const canEdit = !postId || existing?.author.id === workspace.currentUser.id;
+  const canEdit = !postId || existing?.author.id === workspace.currentUser?.id;
   const initial = existing || { title: "", content: "", topicId: "", tagIds: [] };
   const [values, setValues] = useState(() => ({
     title: initial.title,
@@ -22,6 +21,8 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
   const [errors, setErrors] = useState({});
   const [cancel, setCancel] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
   function change(field, value) {
     const next = { ...values, [field]: value };
     setValues(next);
@@ -30,7 +31,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
       [field]: submitted ? validatePost(next, forumTopics, forumTags)[field] : undefined,
     }));
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setSubmitted(true);
     const nextErrors = validatePost(values, forumTopics, forumTags);
@@ -39,8 +40,14 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
-    const id = workspace.savePost(values, postId);
-    if (id) onNavigate(forumPostUrl(id));
+    setBusy(true);
+    setSaveError("");
+    try {
+      const id = await workspace.savePost(values, postId);
+      onNavigate(forumPostUrl(id));
+    } catch (error) {
+      setSaveError(error.message || "Chưa lưu được bài viết.");
+    } finally { setBusy(false); }
   }
   const checks = [
     values.title.trim().length >= 10,
@@ -48,8 +55,10 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
     !!values.topicId,
     values.tagIds.length > 0,
   ];
+  if (workspace.loading) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><p role="status">Đang tải chủ đề diễn đàn…</p></ForumShell>;
+  if (!session.user) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><section className="workspace-empty"><h1>Đăng nhập để viết bài</h1><p>Bạn cần đăng nhập để tạo hoặc chỉnh sửa câu hỏi kỹ thuật.</p><button className="home-button home-button-primary" onClick={() => onOpenAuth("login")}>Đăng nhập</button></section></ForumShell>;
   return (
-    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+    <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
       <nav className="workspace-breadcrumb">
         <a href="/forum">
           <ArrowLeft size={13} />
@@ -62,7 +71,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
         <div className="workspace-empty">
           <ShieldCheck size={34} />
           <h1>Không thể chỉnh sửa bài viết này.</h1>
-          <p>Bạn chỉ có thể chỉnh sửa nội dung của tài khoản mẫu của mình.</p>
+          <p>Bạn chỉ có thể chỉnh sửa bài viết do chính tài khoản của mình tạo.</p>
           <a href="/forum" className="home-button home-button-primary">
             Về diễn đàn
           </a>
@@ -179,6 +188,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
                   </p>
                 )}
               </fieldset>
+              {saveError && <p className="workspace-error" role="alert">{saveError}</p>}
               <div className="workspace-panel workspace-form-actions">
                 <button
                   className="home-button home-button-secondary"
@@ -187,10 +197,10 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
                 >
                   Hủy bỏ
                 </button>
-                <span>Nội dung chỉ lưu trong phiên mẫu.</span>
-                <button type="submit" className="home-button home-button-primary">
+                <span>Bài viết sẽ được lưu vào diễn đàn E-HUB.</span>
+                <button type="submit" disabled={busy} className="home-button home-button-primary">
                   <Send size={15} />
-                  {postId ? "Lưu thay đổi" : "Đăng câu hỏi mẫu"}
+                  {busy ? "Đang lưu…" : postId ? "Lưu thay đổi" : "Đăng câu hỏi"}
                 </button>
               </div>
             </form>
@@ -237,3 +247,7 @@ export default function ForumComposePage({ workspace, postId, onNavigate, onOpen
     </ForumShell>
   );
 }
+
+
+
+

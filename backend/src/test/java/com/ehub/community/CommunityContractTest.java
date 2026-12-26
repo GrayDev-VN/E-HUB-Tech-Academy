@@ -1,11 +1,11 @@
 package com.ehub.community;
 
-import com.ehub.dto.AuthorSummaryResponse;
-import com.ehub.dto.CreateCommentRequest;
-import com.ehub.dto.UpdateCommentRequest;
-import com.ehub.entity.CourseComment;
-import com.ehub.entity.ForumReply;
-import com.ehub.mapper.CommunityMapper;
+import com.ehub.dto.community.AuthorSummaryResponse;
+import com.ehub.dto.community.CreateCommentRequest;
+import com.ehub.dto.community.UpdateCommentRequest;
+import com.ehub.entity.community.CourseComment;
+import com.ehub.entity.community.ForumReply;
+import com.ehub.mapper.community.CommunityMapper;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;

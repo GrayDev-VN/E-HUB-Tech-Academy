@@ -161,11 +161,7 @@ export default function PaymentConfirmationPage({ course, onNavigate, onOpenAuth
           </section>
         )}
       </main>
-      <Footer
-        onOpenAuth={onOpenAuth}
-        onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))}
-        isCatalog
-      />
+      <Footer onChooseCategory={(categoryId) => onNavigate(catalogUrl({ categoryId }))} isCatalog />
     </div>
   );
 }

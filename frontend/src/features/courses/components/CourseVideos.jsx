@@ -1,7 +1,7 @@
 import { learningUrl } from "@/lib/routes.js";
 import { LockKeyhole, Play, Video } from "lucide-react";
 
-export default function CourseVideos({ videos, courseId, onSignIn }) {
+export default function CourseVideos({ videos, courseId, onStart, canLearn, signedIn }) {
   return (
     <section
       className="course-section course-videos"
@@ -35,11 +35,11 @@ export default function CourseVideos({ videos, courseId, onSignIn }) {
             </div>
             <button
               type="button"
-              onClick={onSignIn}
-              aria-label={`Đăng nhập để xem video: ${video.title}`}
+              onClick={() => onStart(video.id)}
+              aria-label={`${canLearn ? "Xem" : signedIn ? "Đến trang thanh toán" : "Đăng nhập để xem"} video: ${video.title}`}
             >
-              <LockKeyhole size={15} aria-hidden="true" />
-              <span>Đăng nhập để xem</span>
+              {canLearn ? <Play size={15} /> : <LockKeyhole size={15} />}
+              <span>{canLearn ? "Xem bài học" : signedIn ? "Đến trang thanh toán" : "Đăng nhập để xem"}</span>
             </button>
           </li>
         ))}

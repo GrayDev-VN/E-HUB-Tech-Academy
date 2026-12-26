@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { isInternalAppPath } from "./routes.js";
-const readLocation = () => ({ pathname: window.location.pathname, search: window.location.search });
+const readLocation = () => ({
+  pathname: window.location.pathname,
+  search: window.location.search,
+  hash: window.location.hash,
+  state: window.history.state,
+});
 export default function useAppNavigation() {
   const [location, setLocation] = useState(readLocation);
-  const commit = useCallback((url, { replace = false, scroll = true } = {}) => {
-    window.history[replace ? "replaceState" : "pushState"](null, "", url);
+  const commit = useCallback((url, { replace = false, scroll = true, state = null } = {}) => {
+    window.history[replace ? "replaceState" : "pushState"](state, "", url);
     setLocation(readLocation());
     if (scroll) window.scrollTo({ top: 0, behavior: "instant" });
   }, []);

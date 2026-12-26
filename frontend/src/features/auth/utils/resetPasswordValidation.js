@@ -14,9 +14,9 @@ export function toResetPasswordRequest(token, values) {
   return { token, newPassword: values.newPassword };
 }
 
-export function readAuthLocation({ pathname, search }) {
+export function readAuthLocation({ pathname, search, hash }) {
   if (pathname.replace(/\/+$/, "") === "/reset-password") {
-    return { view: "reset-password", token: new URLSearchParams(search).get("token") ?? "" };
+    return { view: "reset-password", token: hash?.slice(1) || new URLSearchParams(search).get("token") || "" };
   }
   return { view: "login", token: "" };
 }

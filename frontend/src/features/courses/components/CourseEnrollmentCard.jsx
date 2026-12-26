@@ -17,7 +17,7 @@ const benefits = [
   { icon: MessagesSquare, text: "Trao đổi trong phần hỏi đáp của khóa học" },
 ];
 
-export default function CourseEnrollmentCard({ course, onSignIn, onShare }) {
+export default function CourseEnrollmentCard({ course, onStart, onShare, isAdmin, signedIn }) {
   const isFree = course.price === 0;
   const hasDiscount = course.originalPrice > course.price;
   return (
@@ -41,19 +41,19 @@ export default function CourseEnrollmentCard({ course, onSignIn, onShare }) {
       <button
         className="home-button home-button-primary course-enroll-button"
         type="button"
-        onClick={onSignIn}
+        onClick={onStart}
       >
-        {isFree ? "Đăng ký học miễn phí" : "Đăng ký học ngay"}
+        {(isAdmin || (signedIn && isFree)) ? "Vào học ngay" : signedIn ? "Đến trang thanh toán" : isFree ? "Đăng ký học miễn phí" : "Đăng ký học ngay"}
       </button>
-      {!isFree && (
+      {!isAdmin && !isFree && (
         <a className="course-checkout-preview" href={checkoutUrl(course.id)}>
-          Xem tr??c giao di?n thanh to?n
+          Xem trước giao diện thanh toán
         </a>
       )}
-      <p className="course-signin-note">
+      {!signedIn && <p className="course-signin-note">
         <LockKeyhole size={13} aria-hidden="true" />
         Đăng nhập để tiếp tục {isFree ? "đăng ký học" : "đến bước thanh toán"}.
-      </p>
+      </p>}
       <a className="course-outline-link" href="#course-syllabus">
         Xem đề cương trước khi đăng ký
       </a>
@@ -71,7 +71,7 @@ export default function CourseEnrollmentCard({ course, onSignIn, onShare }) {
       <div className="course-access-note">
         <ShieldCheck size={20} aria-hidden="true" />
         <p>
-          {isFree
+          {isAdmin ? "Bạn có quyền truy cập toàn bộ bài học." : isFree
             ? "Khóa miễn phí cũng cần đăng ký để truy cập nội dung và lưu ghi chú riêng."
             : "Quyền học được cấp sau khi thanh toán được hệ thống xác nhận."}
         </p>

@@ -1,9 +1,6 @@
 import { BookOpen, Check, Hash, MessagesSquare } from "lucide-react";
-import { getForumTags, getForumTopics } from "@/services/forumService.js";
-const forumTags = getForumTags();
-const forumTopics = getForumTopics();
 
-export function ForumFilters({ filters, posts, onChange }) {
+export function ForumFilters({ filters, posts, onChange, topics = [], tags = [] }) {
   return (
     <aside className="forum-left">
       <section className="workspace-panel">
@@ -12,7 +9,7 @@ export function ForumFilters({ filters, posts, onChange }) {
           Chuyên mục chính
         </h2>
         <div className="forum-topic-list">
-          {[{ id: "all", name: "Tất cả bài viết" }, ...forumTopics].map((topic) => (
+          {[{ id: "all", name: "Tất cả bài viết" }, ...topics].map((topic) => (
             <button
               key={topic.id}
               type="button"
@@ -33,7 +30,7 @@ export function ForumFilters({ filters, posts, onChange }) {
           Thẻ công nghệ
         </h2>
         <div className="forum-tag-filter">
-          {forumTags.map((tag) => (
+          {tags.map((tag) => (
             <button
               key={tag.id}
               type="button"
@@ -72,3 +69,4 @@ export function ForumGuidelines() {
     </aside>
   );
 }
+

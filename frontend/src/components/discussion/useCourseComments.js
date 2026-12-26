@@ -1,31 +1,8 @@
 import { useEffect, useState } from "react";
+import { listAll, request } from "@/services/liveApi.js";
 
-async function request(base, path = "", method = "GET", body) {
-  const response = await fetch(base + path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Không tải được bình luận");
-  return data.result;
-}
-async function readPages(base, path) {
-  const items = [];
-  let page = 0,
-    pages = 1;
-  while (page < pages) {
-    const result = await request(base, `${path}?page=${page}&size=100`);
-    items.push(...result.items);
-    pages = result.totalPages;
-    page++;
-  }
-  return items;
-}
-async function loadComments(base, courseId) {
-  const roots = await readPages(base, "");
-  const children = await Promise.all(roots.map((root) => readPages(base, `/${root.id}/replies`)));
-  return [...roots, ...children.flat()].map((item) => ({
+function toDiscussionReply(item, courseId) {
+  return {
     ...item,
     scope: "course",
     targetId: courseId,
@@ -34,40 +11,58 @@ async function loadComments(base, courseId) {
       name: item.author.displayName,
       initials: item.author.displayName?.slice(0, 2) || "?",
     },
-  }));
+  };
 }
-export default function useCourseComments(courseId, enabled) {
-  const [replies, setReplies] = useState([]);
-  const [error, setError] = useState("");
-  const base = `/api/v1/courses/${courseId}/comments`;
+export default function useCourseComments(courseId, enabled, session) {
+  const [result, setResult] = useState(null);
+  const base = `/courses/${courseId}/comments`;
   useEffect(() => {
-    let active = true;
-    if (enabled)
-      loadComments(base, courseId)
-        .then((items) => {
-          if (active) {
-            setReplies(items);
-            setError("");
-          }
-        })
-        .catch((e) => {
-          if (active) setError(e.message);
-        });
-    return () => {
-      active = false;
-    };
+    if (!enabled) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    async function load() {
+      try {
+        const roots = await listAll(base, options);
+        const children = await Promise.all(
+          roots.map((root) => listAll(`${base}/${root.id}/replies`, options)),
+        );
+        if (!options.signal.aborted) {
+          setResult({ courseId, replies: [...roots, ...children.flat()].map(
+            (item) => toDiscussionReply(item, courseId),
+          ) });
+        }
+      } catch (error) {
+        if (!options.signal.aborted) setResult({ courseId, replies: [], error: error.message });
+      }
+    }
+    void load();
+    return () => controller.abort();
   }, [base, courseId, enabled]);
-  async function mutate(path, method, body) {
-    await request(base, path, method, body);
-    setReplies(await loadComments(base, courseId));
-    setError("");
+  const current = result?.courseId === courseId ? result : null;
+  const currentUser = session?.user?.role === "LEARNER" ? session.user : null;
+  const mutate = (path, method, body) => request(base + path, { method, token: session?.token, body });
+  function updateReplies(update) {
+    setResult((previous) => ({
+      courseId,
+      replies: update(previous?.courseId === courseId ? previous.replies : []),
+    }));
   }
   return {
-    replies,
-    error,
-    currentUser: { id: import.meta.env.VITE_LOCAL_LEARNER_ID },
-    addReply: (_scope, _target, content, parentId) => mutate("", "POST", { content, parentId }),
-    editReply: (id, content) => mutate(`/${id}`, "PATCH", { content }),
-    deleteReply: (id) => mutate(`/${id}`, "DELETE"),
+    replies: current?.replies ?? [],
+    error: current?.error,
+    loading: enabled && !current,
+    currentUser,
+    async addReply(_scope, _target, content, parentId) {
+      const reply = toDiscussionReply(await mutate("", "POST", { content, parentId }), courseId);
+      updateReplies((items) => parentId ? [...items, reply] : [reply, ...items]);
+    },
+    async editReply(id, content) {
+      const reply = toDiscussionReply(await mutate(`/${id}`, "PATCH", { content }), courseId);
+      updateReplies((items) => items.map((item) => item.id === id ? reply : item));
+    },
+    async deleteReply(id) {
+      await mutate(`/${id}`, "DELETE");
+      updateReplies((items) => items.filter((item) => item.id !== id && item.parentId !== id));
+    },
   };
 }

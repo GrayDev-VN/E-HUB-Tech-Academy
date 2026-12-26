@@ -1,3 +1,29 @@
+:root {
+  --ehub-primary: #00288e;
+  --ehub-primary-hover: #103eaa;
+  --ehub-primary-light: #1755bd;
+  --ehub-primary-soft: #eef3ff;
+  --ehub-primary-soft-strong: #dfeaff;
+  --ehub-ink: #102438;
+  --ehub-ink-secondary: #243650;
+  --ehub-muted: #596576;
+  --ehub-line: #e1e8f8;
+  --ehub-line-strong: #c8d5ed;
+  --ehub-bg: #f8f9ff;
+  --ehub-surface: #ffffff;
+  --ehub-surface-subtle: #f4f7ff;
+  --ehub-focus: #5582d5;
+  --ehub-danger: #ad2e48;
+  --ehub-danger-bg: #fff5f7;
+  --ehub-danger-line: #eab8c2;
+  --ehub-success: #166534;
+  --ehub-success-bg: #eefbf3;
+  --ehub-success-line: #b9e5c9;
+  --ehub-warning: #8a4b08;
+  --ehub-warning-bg: #fff7e8;
+  --ehub-warning-line: #f3d49b;
+}
+
 *,
 *::before,
 *::after {
@@ -13,8 +39,8 @@ body {
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  background-color: #f8f9ff;
-  color: #0b1c30;
+  background-color: var(--ehub-bg);
+  color: var(--ehub-ink);
 }
 
 #root {
@@ -22,6 +48,13 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font-family: inherit;
+}
+
+/* RouteFocus moves focus here to announce navigation. */
+main h1[tabindex="-1"]:focus {
+  outline: none;
 }

@@ -24,8 +24,8 @@
   color: white;
   background:
     radial-gradient(ellipse at 95% 20%, #487fd4, transparent 65%),
-    linear-gradient(120deg, #002579, #1b43af);
-  box-shadow: 0 12px 28px #193b8c18;
+    linear-gradient(120deg, var(--ehub-primary), #1b43af);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ehub-primary) 9%, transparent);
 }
 .catalog-eyebrow {
   display: inline-flex;
@@ -54,7 +54,7 @@
 .catalog-banner .home-button {
   gap: 12px;
   background: white;
-  color: #00288e;
+  color: var(--ehub-primary);
 }
 .catalog-banner-art {
   position: relative;
@@ -90,8 +90,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #76e9da;
-  box-shadow: 0 0 20px #76e9da99;
+  background: var(--ehub-primary-light);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--ehub-primary-light) 60%, transparent);
 }
 .catalog-orbit-two {
   width: 270px;
@@ -122,7 +122,7 @@
   color: #718099;
 }
 .catalog-search-input:focus-within {
-  border-color: #5582d5;
+  border-color: var(--ehub-focus);
 }
 .catalog-search-input input {
   width: 100%;
@@ -152,7 +152,7 @@
     color 180ms ease;
 }
 .catalog-categories button[aria-pressed="true"] {
-  background: #00288e;
+  background: var(--ehub-primary);
   color: white;
 }
 .catalog-layout {
@@ -210,7 +210,7 @@
   cursor: pointer;
 }
 .catalog-radio input {
-  accent-color: #00288e;
+  accent-color: var(--ehub-primary);
   width: 16px;
   height: 16px;
 }
@@ -244,8 +244,8 @@
   margin-top: 26px;
   padding: 16px;
   border-radius: 10px;
-  background: #edf6f7;
-  color: #25656a;
+  background: var(--ehub-primary-soft);
+  color: var(--ehub-primary);
   font-size: 12px;
 }
 .catalog-filter-note p {
@@ -272,8 +272,8 @@
   padding: 2px 9px;
   vertical-align: middle;
   border-radius: 20px;
-  background: #e3ecff;
-  color: #00288e;
+  background: var(--ehub-primary-soft-strong);
+  color: var(--ehub-primary);
   font:
     600 12px/20px "Inter",
     sans-serif;
@@ -338,8 +338,8 @@
   color: #304d75;
 }
 .catalog-pagination button[aria-current="page"] {
-  background: #00288e;
-  border-color: #00288e;
+  background: var(--ehub-primary);
+  border-color: var(--ehub-primary);
   color: white;
 }
 @keyframes catalog-float {

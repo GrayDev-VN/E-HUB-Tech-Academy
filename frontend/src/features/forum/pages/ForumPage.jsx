@@ -3,14 +3,24 @@ import ForumShell from "../components/ForumShell.jsx";
 import { ForumFilters, ForumGuidelines } from "../components/ForumSidebar.jsx";
 import ForumPostCard from "../components/ForumPostCard.jsx";
 import { forumUrl, readForumFilters, selectForumPosts } from "../utils/filters.js";
-export default function ForumPage({ workspace, search, onNavigate, onOpenAuth }) {
+export default function ForumPage({ workspace, search, onNavigate, onOpenAuth, session }) {
   const filters = readForumFilters(search);
   const result = selectForumPosts(workspace.posts, filters);
   function update(next) {
     onNavigate(forumUrl({ ...filters, ...next, page: next.page ?? 0 }), { scroll: false });
   }
+  if (!session.checking && !session.user) {
+    return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+      <section className="workspace-empty">
+        <h1>Đăng nhập để xem diễn đàn</h1>
+        <button className="home-button home-button-primary" onClick={() => onOpenAuth("login")}>Đăng nhập</button>
+      </section>
+    </ForumShell>;
+  }
+  if (session.checking || workspace.loading) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><p role="status">Đang tải diễn đàn…</p></ForumShell>;
+  if (workspace.error) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><section className="workspace-empty"><h1>Chưa tải được diễn đàn</h1><p role="alert">{workspace.error}</p><button className="home-button home-button-primary" onClick={workspace.retry}>Thử lại</button></section></ForumShell>;
   return (
-    <ForumShell onNavigate={onNavigate} onOpenAuth={onOpenAuth} query={filters.q}>
+    <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth} query={filters.q}>
       <section className="forum-hero">
         <div>
           <span className="workspace-eyebrow">
@@ -50,7 +60,7 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth })
           </button>
         </div>
         <p role="status">
-          {result.total} bài viết mẫu{filters.q ? ` cho “${filters.q}”` : ""}
+          {result.total} bài viết{filters.q ? ` cho “${filters.q}”` : ""}
         </p>
         {(filters.q || filters.topicId !== "all" || filters.tagId !== "all") && (
           <button
@@ -63,18 +73,17 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth })
         )}
       </div>
       <div className="forum-layout">
-        <ForumFilters filters={filters} posts={workspace.posts} onChange={update} />
+        <ForumFilters filters={filters} posts={workspace.posts} topics={workspace.topics} tags={workspace.tags} onChange={update} />
         <section className="forum-feed" aria-label="Danh sách thảo luận">
           {result.posts.length ? (
             result.posts.map((post) => (
               <ForumPostCard
                 key={post.id}
                 post={post}
-                replyCount={
-                  workspace.replies.filter((r) => r.scope === "forum" && r.targetId === post.id)
-                    .length
-                }
+                replyCount={post.replyCount}
                 onTag={(tagId) => update({ tagId })}
+                topics={workspace.topics}
+                tags={workspace.tags}
               />
             ))
           ) : (
@@ -119,3 +128,7 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth })
     </ForumShell>
   );
 }
+
+
+
+

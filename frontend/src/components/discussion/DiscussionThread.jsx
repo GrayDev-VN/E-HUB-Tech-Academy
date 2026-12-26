@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { MessageCircle, Pencil, Reply, Send, Trash2, X } from "lucide-react";
 import MarkdownEditor from "@/components/editor/MarkdownEditor.jsx";
 import SafeMarkdown from "@/components/editor/SafeMarkdown.jsx";
@@ -6,10 +6,34 @@ import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
 import { timeLabel } from "@/lib/dateTime.js";
 import useCourseComments from "./useCourseComments.js";
 import { validateContent } from "@/lib/validation.js";
-export default function DiscussionThread({ workspace, scope, targetId }) {
+import "./CourseDiscussion.css";
+
+function CourseCommentField({ label, value, onChange, error, textareaRef }) {
+  const errorId = useId();
+  return (
+    <>
+      <textarea
+        className="course-comment-input"
+        ref={textareaRef}
+        aria-label={label}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        placeholder={label === "Viết bình luận" ? "Viết bình luận (1–2000 ký tự)…" : label}
+        rows={3}
+        maxLength={2000}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {error && <p className="workspace-error" id={errorId} role="alert">{error}</p>}
+    </>
+  );
+}
+
+export default function DiscussionThread({ workspace, scope, targetId, onOpenAuth, session }) {
   const isCourse = scope === "course";
   const remote = isCourse && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId);
-  const api = useCourseComments(targetId, remote);
+  const realForum = scope === "forum";
+  const api = useCourseComments(targetId, remote, session);
   workspace = remote ? api : workspace;
   const maxLength = isCourse ? 2000 : 5000;
   const replies = workspace.replies.filter((r) => r.scope === scope && r.targetId === targetId);
@@ -22,11 +46,16 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
   const [deleting, setDeleting] = useState(null);
   const [feedback, setFeedback] = useState("");
   const [page, setPage] = useState(0);
+  const [sending, setSending] = useState(false);
   const editor = useRef(null);
+  const Field = isCourse ? CourseCommentField : MarkdownEditor;
+  const noun = isCourse ? "bình luận" : "phản hồi";
+  const canWrite = (!remote && !realForum) || Boolean(workspace.currentUser);
   const roots = replies.filter((r) => !r.parentId);
   const safePage = Math.min(page, Math.max(0, Math.ceil(roots.length / 5) - 1));
   async function submit(event) {
     event.preventDefault();
+    if (sending) return;
     const text = isCourse ? content.trim() : content;
     const message = validateContent(text, maxLength);
     setError(message);
@@ -34,16 +63,19 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
       editor.current?.focus();
       return;
     }
+    setSending(true);
     try {
       await workspace.addReply(scope, targetId, text, parent?.id);
     } catch (e) {
       setError(e.message);
       return;
+    } finally {
+      setSending(false);
     }
     setContent("");
     setParent(null);
-    setFeedback(remote ? "Đã thêm phản hồi." : "Đã thêm phản hồi mẫu trong phiên này.");
-    setPage(parent ? safePage : Math.floor(roots.length / 5));
+    setFeedback(`Đã gửi ${noun}.`);
+    setPage(parent ? safePage : remote ? 0 : Math.floor(roots.length / 5));
   }
   async function edit(event, id) {
     event.preventDefault();
@@ -58,13 +90,13 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
       return;
     }
     setEditing(null);
-    setFeedback(remote ? "Đã cập nhật phản hồi." : "Đã cập nhật phản hồi mẫu.");
+    setFeedback(`Đã cập nhật ${noun}.`);
   }
   function renderReply(reply, nested = false) {
     return (
       <article key={reply.id} className={`workspace-reply${nested ? " is-nested" : ""}`}>
         <div className="workspace-author">
-          <span>{reply.author.initials}</span>
+          <span aria-hidden="true">{reply.author.initials}</span>
           <div>
             <strong>{reply.author.name}</strong>
             <small>
@@ -72,11 +104,11 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
               {reply.updatedAt ? " · đã chỉnh sửa" : ""}
             </small>
           </div>
-          {reply.author.id === workspace.currentUser.id && (
+          {reply.author.id === workspace.currentUser?.id && (
             <div className="workspace-inline-actions">
               <button
                 type="button"
-                aria-label="Sửa phản hồi của bạn"
+                aria-label={`Sửa ${noun} của bạn`}
                 onClick={() => {
                   setEditing(reply.id);
                   setEditContent(reply.content);
@@ -87,7 +119,7 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
               </button>
               <button
                 type="button"
-                aria-label="Xóa phản hồi của bạn"
+                aria-label={`Xóa ${noun} của bạn`}
                 onClick={() => setDeleting(reply.id)}
               >
                 <Trash2 size={14} />
@@ -97,8 +129,8 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
         </div>
         {editing === reply.id ? (
           <form onSubmit={(e) => edit(e, reply.id)}>
-            <MarkdownEditor
-              label="Sửa phản hồi"
+            <Field
+              label={`Sửa ${noun}`}
               value={editContent}
               onChange={(v) => {
                 setEditContent(v);
@@ -118,14 +150,14 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
                 Hủy
               </button>
               <button type="submit" className="home-button home-button-primary">
-                Lưu phản hồi
+                Lưu {noun}
               </button>
             </div>
           </form>
         ) : (
           <SafeMarkdown content={reply.content} />
         )}
-        <button
+        {canWrite && <button
           className="home-text-button workspace-reply-action"
           type="button"
           onClick={() => {
@@ -133,24 +165,74 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
             requestAnimationFrame(() => editor.current?.focus());
           }}
         >
-          <Reply size={14} />
+          {!isCourse && <Reply size={14} aria-hidden="true" />}
           Trả lời
-        </button>
+        </button>}
         {!nested && replies.filter((r) => r.parentId === reply.id).map((r) => renderReply(r, true))}
       </article>
     );
   }
+  const currentName = workspace.currentUser?.displayName || workspace.currentUser?.name || "";
+  const initials = currentName.trim().split(/\s+/).slice(-2).map((word) => word[0]).join("") || "?";
+  const composer = remote && session?.user?.role === "ADMIN" ? (
+    <p className="course-comment-muted">Chỉ học viên đã ghi danh mới có thể viết bình luận.</p>
+  ) : !canWrite ? (
+    <section className="workspace-panel workspace-reply-form">
+      <h3>Tham gia thảo luận</h3>
+      <p>Đăng nhập để gửi {noun}.</p>
+      <button className="home-button home-button-primary" type="button" onClick={() => onOpenAuth?.("login")}>Đăng nhập</button>
+    </section>
+  ) : !api.loading && !api.error && (
+    <form className="workspace-panel workspace-reply-form" onSubmit={submit} aria-busy={sending}>
+      {isCourse && <span className="course-comment-avatar" aria-hidden="true">{initials}</span>}
+      <div className={isCourse ? "course-comment-compose-body" : undefined}>
+        {!isCourse && <h3>Đóng góp câu trả lời hoặc thảo luận</h3>}
+        {parent && (
+          <div className="workspace-reply-target">
+            Đang trả lời {parent.author.name}
+            <button type="button" onClick={() => setParent(null)} aria-label="Hủy trả lời người này">
+              <X size={15} />
+            </button>
+          </div>
+        )}
+        <Field
+          key={parent?.id || "root"}
+          textareaRef={editor}
+          value={content}
+          onChange={(value) => { setContent(value); setError(""); }}
+          error={error}
+          label={isCourse ? "Viết bình luận" : "Nội dung phản hồi"}
+          maxLength={maxLength}
+          minRows={6}
+        />
+        <div className="workspace-form-actions">
+          <span>{isCourse ? `${content.trim().length}/${maxLength}` : "Phản hồi sẽ được lưu vào diễn đàn."}</span>
+          <button className="home-button home-button-primary" type="submit" disabled={sending || (isCourse && !content.trim())}>
+            {!isCourse && <Send size={15} aria-hidden="true" />}
+            {sending ? "Đang gửi…" : `Gửi ${noun}`}
+          </button>
+        </div>
+        <p role="status" className="workspace-feedback">{feedback}</p>
+      </div>
+    </form>
+  );
   return (
-    <section className="workspace-thread" aria-label="Phản hồi và thảo luận">
+    <section className={`workspace-thread${isCourse ? " workspace-thread--course" : ""}`}
+      aria-label={isCourse ? "Bình luận khóa học" : "Phản hồi và thảo luận"}>
       <div className="workspace-section-heading">
-        <h2>
+        {isCourse ? <h2>Bình luận</h2> : <h2>
           <MessageCircle size={21} />
           Trao đổi &amp; phản hồi <span>{replies.length}</span>
-        </h2>
-        <small>{remote ? "Bình luận khóa học" : "Dữ liệu mẫu"}</small>
+        </h2>}
+        {!isCourse && <small>Diễn đàn E-HUB</small>}
       </div>
-      {roots.length ? (
+      {isCourse && composer}
+      {api.loading ? <p role="status">Đang tải bình luận…</p> : api.error ? (
+        <p role="alert">{api.error}</p>
+      ) : roots.length ? (
         roots.slice(safePage * 5, safePage * 5 + 5).map((r) => renderReply(r))
+      ) : isCourse ? (
+        <p className="course-comment-muted">Chưa có bình luận nào.</p>
       ) : (
         <div className="workspace-empty">
           <MessageCircle size={28} />
@@ -175,53 +257,15 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
           </button>
         </div>
       )}
-      <form className="workspace-panel workspace-reply-form" onSubmit={submit}>
-        <h3>Đóng góp câu trả lời hoặc thảo luận</h3>
-        {parent && (
-          <div className="workspace-reply-target">
-            Đang trả lời {parent.author.name}
-            <button
-              type="button"
-              onClick={() => setParent(null)}
-              aria-label="Hủy trả lời người này"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-        <MarkdownEditor
-          key={parent?.id || "root"}
-          textareaRef={editor}
-          value={content}
-          onChange={(v) => {
-            setContent(v);
-            setError("");
-          }}
-          error={error}
-          label="Nội dung phản hồi"
-          maxLength={maxLength}
-          trimForLength={isCourse}
-          minRows={6}
-        />
-        <div className="workspace-form-actions">
-          <span>{remote ? "Bình luận khóa học." : "Đăng dưới tài khoản mẫu của bạn."}</span>
-          <button className="home-button home-button-primary" type="submit">
-            <Send size={15} />
-            {remote ? "Gửi phản hồi" : "Gửi phản hồi mẫu"}
-          </button>
-        </div>
-        <p role="status" className="workspace-feedback">
-          {api.error || feedback}
-        </p>
-      </form>
+      {!isCourse && composer}
       {deleting && (
         <ConfirmActionDialog
-          title="Xóa phản hồi này?"
-          confirmLabel={remote ? "Xóa phản hồi" : undefined}
+          title={`Xóa ${noun} này?`}
+          confirmLabel={`Xóa ${noun}`}
           description={
             remote
               ? "Bình luận và nhánh trả lời sẽ được ẩn."
-              : "Phản hồi con của nội dung này cũng sẽ bị xóa trong dữ liệu mẫu."
+              : "Các phản hồi con cũng sẽ được ẩn khỏi diễn đàn."
           }
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
@@ -234,10 +278,13 @@ export default function DiscussionThread({ workspace, scope, targetId }) {
             }
             setDeleting(null);
             if (parent?.id === deleting) setParent(null);
-            setFeedback(remote ? "Đã xóa phản hồi." : "Đã xóa phản hồi mẫu.");
+            setFeedback(`Đã xóa ${noun}.`);
           }}
         />
       )}
     </section>
   );
 }
+
+
+

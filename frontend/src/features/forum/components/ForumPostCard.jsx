@@ -1,11 +1,8 @@
 import { MessageCircle } from "lucide-react";
-import { getForumTags, getForumTopics } from "@/services/forumService.js";
 import { forumPostUrl } from "@/lib/routes.js";
 import { timeLabel } from "@/lib/dateTime.js";
-const forumTags = getForumTags();
-const forumTopics = getForumTopics();
 
-export default function ForumPostCard({ post, replyCount, onTag }) {
+export default function ForumPostCard({ post, replyCount, onTag, topics = [], tags = [] }) {
   const excerpt = post.content
     .replace(/```[\s\S]*?```/g, "")
     .replace(/[#*>`]/g, "")
@@ -18,10 +15,10 @@ export default function ForumPostCard({ post, replyCount, onTag }) {
         <div>
           <strong>{post.author.name}</strong>
           <small>
-            {timeLabel(post.createdAt)} · {forumTopics.find((t) => t.id === post.topicId)?.name}
+            {timeLabel(post.createdAt)} · {topics.find((t) => t.id === post.topicId)?.name}
           </small>
         </div>
-        <span className="workspace-sample-tag">Mẫu</span>
+        
       </div>
       <h2>
         <a href={forumPostUrl(post.id)}>{post.title}</a>
@@ -33,17 +30,18 @@ export default function ForumPostCard({ post, replyCount, onTag }) {
       <div className="forum-tags">
         {post.tagIds.map((id) => (
           <button key={id} type="button" onClick={() => onTag(id)}>
-            #{forumTags.find((t) => t.id === id)?.name || id}
+            #{tags.find((t) => t.id === id)?.name || id}
           </button>
         ))}
       </div>
       <div className="forum-post-bottom">
         <span>
           <MessageCircle size={15} />
-          {replyCount} phản hồi mẫu
+          {replyCount} phản hồi
         </span>
         <a href={forumPostUrl(post.id)}>Đọc thảo luận →</a>
       </div>
     </article>
   );
 }
+

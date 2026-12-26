@@ -63,11 +63,15 @@ export default function RegisterForm({ onSubmit, onFeedback, onPendingChange }) 
     onPendingChange(true);
     try {
       await onSubmit(toRegisterRequest(values));
-    } catch {
+    } catch (error) {
+      const feedback = error.status === 409
+        ? { title: "Email đã có tài khoản", message: "Hãy đăng nhập bằng email này, hoặc dùng email khác để đăng ký." }
+        : error.status === 503
+          ? { title: "Chưa gửi được email xác thực", message: "Vui lòng thử lại khi dịch vụ email hoạt động." }
+          : { title: "Chưa thể đăng ký", message: error.message || "Đã có lỗi xảy ra. Vui lòng thử lại." };
       onFeedback({
         type: "error",
-        title: "Chưa thể đăng ký",
-        message: "Đã có lỗi xảy ra. Vui lòng thử lại.",
+        ...feedback,
       });
     } finally {
       submitting.current = false;

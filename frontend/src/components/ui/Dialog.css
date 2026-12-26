@@ -54,7 +54,7 @@
 }
 .auth-dialog-close:hover {
   background: #edf3ff;
-  color: #113c9f;
+  color: var(--ehub-primary);
 }
 .auth-dialog-close:focus-visible {
   outline: 2px solid #4b7acb;

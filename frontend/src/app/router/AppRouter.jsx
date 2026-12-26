@@ -1,17 +1,23 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import LoadingScreen from "@/components/ui/LoadingScreen.jsx";
 import useDemoWorkspace from "@/app/providers/useDemoWorkspace.js";
+import useForumWorkspace from "@/app/providers/useForumWorkspace.js";
+const ProfilePage = lazy(() => import("@/features/auth/pages/ProfilePage.jsx"));
 const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
 const CoursesPage = lazy(() => import("@/features/courses/pages/CoursesPage.jsx"));
 const CourseDetailPage = lazy(() => import("@/features/courses/pages/CourseDetailPage.jsx"));
+const LiveCheckoutPage = lazy(() => import("@/features/checkout/pages/LiveCheckoutPage.jsx"));
 const CheckoutPage = lazy(() => import("@/features/checkout/pages/CheckoutPage.jsx"));
 const PaymentConfirmationPage = lazy(
   () => import("@/features/checkout/pages/PaymentConfirmationPage.jsx"),
 );
+const DatabaseCoursePage = lazy(() => import("@/features/courses/pages/DatabaseCoursePage.jsx"));
 const LearningPage = lazy(() => import("@/features/learning/pages/LearningPage.jsx"));
 const ForumPage = lazy(() => import("@/features/forum/pages/ForumPage.jsx"));
 const ForumComposePage = lazy(() => import("@/features/forum/pages/ForumComposePage.jsx"));
 const ForumDetailPage = lazy(() => import("@/features/forum/pages/ForumDetailPage.jsx"));
+import AdminAccess from "@/features/admin/components/AdminAccess.jsx";
+const AdminPage = lazy(() => import("@/features/admin/pages/AdminPage.jsx"));
 function RouteFocus({ children, pathname }) {
   const container = useRef(null);
   useEffect(() => {
@@ -31,24 +37,57 @@ function RouteFocus({ children, pathname }) {
   }, [pathname]);
   return <div ref={container}>{children}</div>;
 }
-export default function AppRouter({ route, course, location, navigate, onOpenAuth }) {
-  const workspace = useDemoWorkspace();
-  const props = { workspace, onNavigate: navigate, onOpenAuth };
+export default function AppRouter({ route, course, location, navigate, onOpenAuth, catalog, session }) {
+  const baseWorkspace = useDemoWorkspace();
+  const workspace = useForumWorkspace(baseWorkspace, session);
+  const props = { workspace, catalog, session, onNavigate: navigate, onOpenAuth };
   let page;
   switch (route.name) {
+    case "profile":
+      page = <ProfilePage key={session.user?.id} navigate={navigate} session={session} onOpenAuth={onOpenAuth} />;
+      break;
+    case "admin":
+      page = (
+        <AdminAccess session={session} onOpenAuth={onOpenAuth}>
+          <AdminPage
+            key={session.user?.id}
+            section={route.section}
+            id={route.id}
+            navigate={navigate}
+            session={session}
+          />
+        </AdminAccess>
+      );
+      break;
     case "courses":
       page = <CoursesPage {...props} search={location.search} />;
       break;
     case "course-detail":
+      if (/^[0-9a-f-]{36}$/i.test(route.id)) {
+        page = <DatabaseCoursePage key={route.id} id={route.id} {...props} />;
+        break;
+      }
       page = <CourseDetailPage key={route.id} {...props} course={course} />;
       break;
+    case "live-checkout":
+    case "payment-return": {
+      const orderId = new URLSearchParams(location.search).get("orderId");
+      page = <LiveCheckoutPage key={orderId || route.name} {...props} orderId={orderId} />;
+      break;
+    }
     case "checkout":
-      page = <CheckoutPage key={route.id} {...props} course={course} />;
+      page = /^[0-9a-f-]{36}$/i.test(route.id)
+        ? <LiveCheckoutPage key={route.id} {...props} courseId={route.id} />
+        : <CheckoutPage key={route.id} {...props} course={course} />;
       break;
     case "payment-confirmation":
       page = <PaymentConfirmationPage key={route.id} {...props} course={course} />;
       break;
     case "learn":
+      if (/^[0-9a-f-]{36}$/i.test(route.id)) {
+        page = <DatabaseCoursePage key={route.id} id={route.id} learning {...props} />;
+        break;
+      }
       page = <LearningPage key={route.id} {...props} course={course} search={location.search} />;
       break;
     case "forum":
@@ -56,17 +95,19 @@ export default function AppRouter({ route, course, location, navigate, onOpenAut
       break;
     case "forum-compose":
     case "forum-edit":
-      page = <ForumComposePage key={route.id || "new"} {...props} postId={route.id} />;
+      page = workspace.loading ? <LoadingScreen /> : <ForumComposePage key={route.id || "new"} {...props} postId={route.id} />;
       break;
     case "forum-detail":
-      page = <ForumDetailPage key={route.id} {...props} postId={route.id} />;
+      page = workspace.loading ? <LoadingScreen /> : <ForumDetailPage key={route.id} {...props} postId={route.id} />;
       break;
     default:
-      page = <HomePage onOpenAuth={onOpenAuth} onBrowseCourses={() => navigate("/courses")} />;
+      page = <HomePage {...props} onBrowseCourses={() => navigate("/courses")} />;
   }
   return (
-    <RouteFocus key={location.pathname} pathname={location.pathname}>
+    <RouteFocus key={route.name === "admin" ? "admin" : location.pathname} pathname={location.pathname}>
       <Suspense fallback={<LoadingScreen />}>{page}</Suspense>
     </RouteFocus>
   );
 }
+
+

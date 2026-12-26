@@ -1,0 +1,51 @@
+.chatbot-launcher { bottom: calc(4.85rem + env(safe-area-inset-bottom)); background: var(--ehub-primary); }
+.chatbot-dialog { width: min(28rem, calc(100vw - 2rem)); }
+.chatbot-panel { padding: 1.25rem; }
+.chatbot-panel h2 { margin: 0 2rem 1rem 0; font-size: 1.25rem; }
+.chatbot-panel h2:focus { outline: none; }
+.chatbot-log {
+  min-height: min(12rem, 25svh);
+  max-height: min(20rem, 44svh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: #f1f5fb;
+  color: #203650;
+}
+.chatbot-log p { margin: 0; }
+.chatbot-exchange { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
+.chatbot-exchange p {
+  max-width: 90%;
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chatbot-exchange strong { display: block; margin-bottom: 0.2rem; font-size: 0.75rem; }
+.chatbot-question { justify-self: end; background: #dce9ff; }
+.chatbot-answer { justify-self: start; background: #fff; }
+.chatbot-log .chatbot-error { color: #a22222; }
+.chatbot-panel form { margin-top: 1rem; }
+.chatbot-panel label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+.chatbot-compose { display: flex; align-items: stretch; gap: 0.5rem; }
+.chatbot-compose textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #aabbd3;
+  border-radius: 0.65rem;
+  resize: vertical;
+  font: inherit;
+}
+.chatbot-compose button {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: #1658d4;
+  color: #fff;
+  cursor: pointer;
+}
+.chatbot-compose button:disabled { opacity: 0.55; cursor: default; }

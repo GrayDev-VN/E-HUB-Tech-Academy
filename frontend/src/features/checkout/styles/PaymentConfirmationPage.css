@@ -67,7 +67,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 21px 23px;
-  background: #eef3ff;
+  background: var(--ehub-primary-soft);
 }
 .confirmation-page .confirmation-panel-heading h2 {
   display: flex;
@@ -160,7 +160,7 @@
   font:
     800 29px/1.3 "Hanken Grotesk",
     sans-serif;
-  color: #00288e;
+  color: var(--ehub-primary);
   letter-spacing: -0.8px;
 }
 .confirmation-receipt-footer {
@@ -459,7 +459,7 @@
   font-size: 13px;
 }
 .confirmation-hero-actions .home-button-primary {
-  box-shadow: 0 7px 17px #00288e24;
+  box-shadow: 0 7px 17px color-mix(in srgb, var(--ehub-primary) 14%, transparent);
 }
 .confirmation-hero-actions .home-button-secondary {
   background: #e3ecfb;
@@ -537,7 +537,7 @@
   color: white;
   background:
     radial-gradient(ellipse at 100% 0, #1b7c91aa, transparent 65%),
-    linear-gradient(120deg, #002b89, #2449b6);
+    linear-gradient(120deg, var(--ehub-primary), #2449b6);
 }
 .confirmation-enrollment-heading-icon {
   display: grid;

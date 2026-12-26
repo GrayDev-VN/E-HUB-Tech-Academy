@@ -2,7 +2,9 @@ import AuthLayout from "../components/AuthLayout.jsx";
 import LoginForm from "../components/LoginForm.jsx";
 import useFeedback from "@/hooks/useFeedback.js";
 
-export default function LoginPage({ onLogin, onRegister, onForgotPassword }) {
+export default function LoginPage({
+  onLogin, onRegister, onForgotPassword, emailVerified = false, verificationPending = false, verificationError,
+}) {
   const { notification, notify, dismiss } = useFeedback();
 
   async function handleLogin(credentials) {
@@ -20,10 +22,14 @@ export default function LoginPage({ onLogin, onRegister, onForgotPassword }) {
   return (
     <AuthLayout
       title="Chào mừng trở lại!"
-      description="Đăng nhập để khám phá khóa học và tiếp tục hành trình của bạn."
+      description={emailVerified
+        ? "Email đã được xác thực. Đăng nhập để bắt đầu học trên E-HUB."
+        : "Đăng nhập để khám phá khóa học và tiếp tục hành trình của bạn."}
       notification={notification}
       onDismiss={dismiss}
     >
+      {verificationPending && <p role="status">Đang xác nhận email…</p>}
+      {verificationError && <p role="alert">{verificationError} Nếu cần thư mới, gửi lại form đăng ký.</p>}
       <LoginForm
         onSubmit={handleLogin}
         onFeedback={notify}

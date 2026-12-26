@@ -1,8 +1,8 @@
 /* site styles: scoped ownership; responsive rules stay with their component. */
 .home-page {
-  --home-ink: #102438;
-  --home-muted: #596576;
-  --home-primary: #00288e;
+  --home-ink: var(--ehub-ink);
+  --home-muted: var(--ehub-muted);
+  --home-primary: var(--ehub-primary);
   --home-line: #e1e8f8;
   background: #f8f9ff;
   color: var(--home-ink);
@@ -14,7 +14,7 @@
   margin-inline: auto;
 }
 .home-page :is(button, a, input, select):focus-visible {
-  outline: 3px solid #5582d5;
+  outline: 3px solid var(--ehub-focus);
   outline-offset: 3px;
 }
 .home-page button,
@@ -34,7 +34,7 @@
 }
 .home-eyebrow {
   display: block;
-  color: #00288e;
+  color: var(--ehub-primary);
   font-size: 18px;
   line-height: 26px;
   letter-spacing: 1px;
@@ -61,14 +61,14 @@
 }
 .home-button-primary {
   color: #fff;
-  background: linear-gradient(120deg, var(--home-primary, #00288e), #1755bd);
+  background: linear-gradient(120deg, var(--home-primary, var(--ehub-primary)), var(--ehub-primary-light));
   box-shadow:
-    0 5px 14px #00288e25,
+    0 5px 14px color-mix(in srgb, var(--ehub-primary) 15%, transparent),
     inset 0 1px #ffffff20;
 }
 .home-button-secondary {
-  color: var(--home-primary, #00288e);
-  background: #dfeaff;
+  color: var(--home-primary, var(--ehub-primary));
+  background: var(--ehub-primary-soft-strong);
   border-color: #d9e5fb;
 }
 .home-button-quiet {
@@ -83,7 +83,7 @@
 .home-text-button {
   border: 0;
   padding: 0;
-  color: #00288e;
+  color: var(--ehub-primary);
   background: transparent;
   font:
     500 14px/22px "Inter",
@@ -102,7 +102,7 @@
   z-index: 30;
   padding: 10px 18px;
   border-radius: 8px;
-  background: #00288e;
+  background: var(--ehub-primary);
   color: white;
   transform: translateY(-160%);
 }
@@ -180,9 +180,9 @@
 }
 @media (hover: hover) {
   .home-button-primary:hover {
-    background: #103eaa;
+    background: var(--ehub-primary-hover);
     transform: translateY(-1px);
-    box-shadow: 0 6px 15px #00288e20;
+    box-shadow: 0 6px 15px color-mix(in srgb, var(--ehub-primary) 13%, transparent);
   }
   .home-button-secondary:hover {
     background: #d2e2ff;
@@ -352,7 +352,7 @@
 @media (hover: hover) {
   .home-page .home-button:not(:disabled):hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px #00288e24;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--ehub-primary) 14%, transparent);
   }
 }
 .home-page .home-button:not(:disabled):active {

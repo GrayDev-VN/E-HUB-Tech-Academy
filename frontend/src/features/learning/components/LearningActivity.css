@@ -1,0 +1,68 @@
+.learning-note-label {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--ehub-muted);
+  font-size: 13px;
+}
+.learning-note-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ehub-primary);
+  background: var(--ehub-primary-soft);
+  font-size: 11px;
+}
+.learning-note-card {
+  margin-top: 15px;
+}
+.learning-note-card > p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ehub-muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.learning-review {
+  margin-top: 23px;
+}
+.learning-stars {
+  display: flex;
+  gap: 5px;
+  margin: 15px 0;
+  color: var(--ehub-primary);
+}
+.learning-rating {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+  color: var(--ehub-primary);
+}
+.learning-rating legend {
+  margin-bottom: 12px;
+  color: var(--ehub-muted);
+  font-size: 12px;
+}
+.learning-rating label {
+  position: relative;
+  cursor: pointer;
+  padding: 6px;
+}
+.learning-rating input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.learning-rating label:has(input:focus-visible) {
+  outline: 3px solid var(--ehub-focus);
+  border-radius: 5px;
+}

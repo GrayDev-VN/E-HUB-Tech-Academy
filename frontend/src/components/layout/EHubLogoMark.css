@@ -1,0 +1,10 @@
+.ehub-logo-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--ehub-primary);
+  color: #fff;
+}
