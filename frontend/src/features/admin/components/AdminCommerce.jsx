@@ -28,8 +28,8 @@ export default function AdminCommerce({ section, data, api, refresh, notify }) {
       <p>{row.reason}</p>
       {row.status === "REQUESTED" && <form onSubmit={(event) => review(event, row.id)}>
         <label>Ghi chú <input name="reason" maxLength={1000} /></label>
-        <button disabled={busy} value="APPROVE">Duyệt hoàn tiền</button>
-        <button disabled={busy} value="REJECT">Từ chối</button>
+        <button type="submit" disabled={busy} value="APPROVE">Duyệt hoàn tiền</button>
+        <button type="submit" disabled={busy} value="REJECT">Từ chối</button>
       </form>}
     </article>)}
   </section>;

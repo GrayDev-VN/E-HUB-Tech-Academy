@@ -35,7 +35,7 @@ export default function LiveCheckoutPage({ session, onOpenAuth, courseId, orderI
         if (!controller.signal.aborted) setError(err.message);
       }
     }
-    load();
+    void load();
     return () => controller.abort();
   }, [token, learner, orderId, revision]);
 
@@ -85,10 +85,10 @@ export default function LiveCheckoutPage({ session, onOpenAuth, courseId, orderI
       <h1>{orderId ? "Chi tiết đơn hàng" : "Giỏ hàng"}</h1>
       {error && <p role="alert">{error}</p>}
       {session.checking ? <p role="status">Đang kiểm tra phiên…</p> : !session.user ? (
-        <button className="home-button home-button-primary" onClick={() => onOpenAuth("login")}>Đăng nhập</button>
+        <button type="button" className="home-button home-button-primary" onClick={() => onOpenAuth("login")}>Đăng nhập</button>
       ) : !learner ? <p>Vui lòng dùng tài khoản học viên để mua khóa học.</p> : <>
         {courseId && !orderId && (
-          <button className="home-button home-button-primary" disabled={busy} onClick={() => run(async () => {
+          <button type="button" className="home-button home-button-primary" disabled={busy} onClick={() => run(async () => {
             await request("/me/cart/items", { token, method: "POST", body: { courseId } });
             reload((value) => value + 1);
           })}>Thêm khóa học vào giỏ</button>
@@ -100,7 +100,7 @@ export default function LiveCheckoutPage({ session, onOpenAuth, courseId, orderI
             const existingRefund = refunds.find((row) => row.orderItemId === item.id);
             return <div key={item.id}>
               <p><strong>{item.title || item.courseTitle}</strong> · {formatPrice.format(item.price ?? item.unitPrice)}</p>
-              {!orderId && <button disabled={busy} onClick={() => run(async () => {
+              {!orderId && <button type="button" disabled={busy} onClick={() => run(async () => {
                 await request("/me/cart/items/" + item.id, { token, method: "DELETE" });
                 reload((value) => value + 1);
               })}>Xóa khỏi giỏ</button>}
@@ -113,15 +113,15 @@ export default function LiveCheckoutPage({ session, onOpenAuth, courseId, orderI
                   <p><label>Mã ngân hàng (BIN) <input name="bankBin" required pattern="[0-9]{6,12}" /></label></p>
                   <p><label>Số tài khoản <input name="bankAccountNumber" required maxLength={64} /></label></p>
                   <p><label>Tên chủ tài khoản <input name="bankAccountName" required maxLength={255} /></label></p>
-                  <button disabled={busy}>Gửi yêu cầu</button>
+                  <button type="submit" disabled={busy}>Gửi yêu cầu</button>
                 </form>
               </details>}
             </div>;
           })}
           <p>Tổng cộng <strong>{formatPrice.format(data.total)}</strong></p>
-          {!orderId && data.items.length > 0 && <button className="home-button home-button-primary" disabled={busy} onClick={createOrder}>Tạo đơn hàng</button>}
+          {!orderId && data.items.length > 0 && <button type="button" className="home-button home-button-primary" disabled={busy} onClick={createOrder}>Tạo đơn hàng</button>}
           {orderId && data.status === "PENDING" && <>
-            <button className="home-button home-button-primary" disabled={busy} onClick={() => run(() => pay(orderId))}>Thanh toán VietQR qua PayOS</button>
+            <button type="button" className="home-button home-button-primary" disabled={busy} onClick={() => run(() => pay(orderId))}>Thanh toán VietQR qua PayOS</button>
             <button type="button" onClick={() => { setError(""); reload((value) => value + 1); }}>Kiểm tra trạng thái</button>
           </>}
         </section>}

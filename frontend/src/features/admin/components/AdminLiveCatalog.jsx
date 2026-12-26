@@ -86,7 +86,7 @@ export function AdminCatalog(props) {
                     disabled={action.pending}
                     onClick={() => {
                       if (window.confirm(`Xóa khóa học “${course.title}”?`)) {
-                        action.run(
+                        void action.run(
                           () => api(courseUrl(course.id), { method: "DELETE" }),
                           "Đã xóa khóa học.",
                         );
@@ -115,7 +115,7 @@ export function AdminCategories(props) {
   function save(event) {
     event.preventDefault();
     const body = Object.fromEntries(new FormData(event.currentTarget));
-    action.run(async () => {
+    void action.run(async () => {
       await api(editing ? `/admin/categories/${editing.id}` : "/admin/categories", {
         method: editing ? "PATCH" : "POST",
         body,
@@ -146,7 +146,7 @@ export function AdminCategories(props) {
                         disabled={action.pending}
                         onClick={() => {
                           if (window.confirm(`Xóa danh mục “${category.name}”?`)) {
-                            action.run(async () => {
+                            void action.run(async () => {
                               await api(`/admin/categories/${category.id}`, { method: "DELETE" });
                               if (editing?.id === category.id) setEditing(null);
                             }, "Đã xóa danh mục.");
@@ -203,7 +203,7 @@ export function AdminCourseEditor(props) {
     const metadata = Object.fromEntries(metadataFields.map((key) => [key, fields.get(key).trim()]));
     metadata.price = Number(fields.get("price"));
     metadata.type = metadata.price > 0 ? "PAID" : "FREE";
-    action.run(
+    void action.run(
       async () => {
         if (metadataFields.some((key) => !metadata[key])) {
           throw new Error("Vui lòng điền đầy đủ thông tin khóa học (không chỉ chứa khoảng trắng).");
@@ -458,7 +458,7 @@ function UploadPanel(props) {
             if (mediaBusy) return;
             const form = event.currentTarget;
             const file = new FormData(form).get("file");
-            action.run(async () => {
+            void action.run(async () => {
               validateAdminFile(file, kind);
               await api(`${courseUrl(course.id)}/${endpoint}`, {
                 method: "POST",

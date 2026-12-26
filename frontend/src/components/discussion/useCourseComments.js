@@ -35,7 +35,7 @@ export default function useCourseComments(courseId, enabled, session) {
         if (!options.signal.aborted) setResult({ courseId, replies: [], error: error.message });
       }
     }
-    load();
+    void load();
     return () => controller.abort();
   }, [base, courseId, enabled]);
   const current = result?.courseId === courseId ? result : null;
