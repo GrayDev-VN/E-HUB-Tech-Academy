@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, MessageCircle, Pencil, Share2, Trash2 } from "lucide-react";
 import ForumShell from "../components/ForumShell.jsx";
+import ArticleContents from "../components/ArticleContents.jsx";
+import { forumArticle } from "../utils/article.js";
+import "../styles/ForumArticle.css";
 import SafeMarkdown from "@/components/editor/SafeMarkdown.jsx";
 import DiscussionThread from "@/components/discussion/DiscussionThread.jsx";
 import ConfirmActionDialog from "@/components/ui/ConfirmActionDialog.jsx";
@@ -16,10 +19,13 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
   const forumTags = workspace.tags;
   const forumTopics = workspace.topics;
   const post = workspace.posts.find((p) => p.id === postId);
+  const { sections, blocks } = useMemo(() => forumArticle(post?.content || ""), [post?.content]);
   const [deleting, setDeleting] = useState(false);
   const [replyError, setReplyError] = useState("");
   const loadReplies = workspace.loadReplies;
-  useEffect(() => { loadReplies(postId).catch((error) => setReplyError(error.message)); }, [postId, loadReplies]);
+  useEffect(() => {
+    loadReplies(postId).catch((error) => setReplyError(error.message));
+  }, [postId, loadReplies]);
   const { notification, notify, dismiss } = useFeedback();
   const related = workspace.posts
     .filter(
@@ -53,7 +59,7 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
           Diễn đàn tri thức
         </a>
         <span>/</span>
-        <span>Chi tiết thảo luận</span>
+        <span>{forumTopics.find((t) => t.id === post?.topicId)?.name || "Chi tiết thảo luận"}</span>
       </nav>
       {!post ? (
         <div className="workspace-empty">
@@ -66,103 +72,83 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
         </div>
       ) : (
         <>
-          <header className="forum-detail-hero">
-            <div className="forum-detail-top">
-              <span className="workspace-sample-tag">THẢO LUẬN</span>
-              <button className="home-text-button" type="button" onClick={share}>
-                <Share2 size={14} />
-                Chia sẻ
-              </button>
-            </div>
-            <h1>{post.title}</h1>
-            <div className="workspace-author">
-              <span>{post.author.initials}</span>
-              <div>
-                <strong>{post.author.name}</strong>
-                <small>
-                  {timeLabel(post.createdAt)} ·{" "}
-                  {forumTopics.find((t) => t.id === post.topicId)?.name}
-                  {post.updatedAt ? " · đã chỉnh sửa" : ""}
-                </small>
-              </div>
-              {post.author.id === workspace.currentUser?.id && (
+          <article className="forum-article" id="article-start" tabIndex={-1}>
+            <header className="article-heading">
+              <h1>{post.title}</h1>
+              <div className="workspace-author">
+                <span>
+                  {post.author.avatarUrl ? (
+                    <img src={post.author.avatarUrl} alt="" />
+                  ) : (
+                    post.author.initials
+                  )}
+                </span>
+                <div>
+                  <strong>{post.author.name}</strong>
+                  <small>
+                    {timeLabel(post.createdAt)}
+                    {post.updatedAt && Date.parse(post.updatedAt) > Date.parse(post.createdAt)
+                      ? " · đã chỉnh sửa"
+                      : ""}
+                    {" · "}
+                    {workspace.posts.filter((p) => p.author.id === post.author.id).length} bài viết
+                  </small>
+                </div>
                 <div className="workspace-inline-actions">
-                  <a href={`${forumPostUrl(post.id)}/edit`}>
-                    <Pencil size={14} />
-                    Sửa
-                  </a>
-                  <button type="button" onClick={() => setDeleting(true)}>
-                    <Trash2 size={14} />
-                    Xóa
+                  <button type="button" onClick={share}>
+                    <Share2 size={15} /> Chia sẻ
                   </button>
+                  {post.author.id === workspace.currentUser?.id && (
+                    <>
+                      <a href={forumPostUrl(post.id) + "/edit"}>
+                        <Pencil size={14} /> Sửa
+                      </a>
+                      <button type="button" onClick={() => setDeleting(true)}>
+                        <Trash2 size={14} /> Xóa
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              {post.tagIds.length > 0 && (
+                <div className="forum-tags">
+                  {post.tagIds.map((id) => (
+                    <a key={id} href={forumUrl({ tagId: id })}>
+                      #{forumTags.find((t) => t.id === id)?.name || id}
+                    </a>
+                  ))}
                 </div>
               )}
-            </div>
-            <div className="forum-tags">
-              {post.tagIds.map((id) => (
-                <a key={id} href={forumUrl({ tagId: id })}>
-                  #{forumTags.find((t) => t.id === id)?.name || id}
-                </a>
-              ))}
-            </div>
-          </header>
-          <div className="forum-detail-layout">
-            <div className="forum-discussion">
-              <article className="workspace-panel forum-question">
-                <h2>Mô tả bài toán kỹ thuật</h2>
-                <SafeMarkdown content={post.content} />
-              </article>
-              {replyError && <p role="alert">{replyError}</p>}
-            <DiscussionThread workspace={workspace} scope="forum" targetId={post.id} onOpenAuth={onOpenAuth} />
-            </div>
-            <aside className="forum-detail-aside">
-              <section className="workspace-panel">
-                <h2>Thông tin tác giả</h2>
-                <div className="workspace-author">
-                  <span>{post.author.initials}</span>
-                  <div>
-                    <strong>{post.author.name}</strong>
-                    <small>Thành viên E-HUB</small>
-                  </div>
-                </div>
-                <p className="workspace-field-hint">
-                  {workspace.posts.filter((p) => p.author.id === post.author.id).length} bài viết
-                  trong diễn đàn.
-                </p>
-              </section>
-              <section className="workspace-panel">
+            </header>
+            {sections.length > 0 && <ArticleContents sections={sections} />}
+            <SafeMarkdown blocks={blocks} />
+          </article>
+          <div className="forum-discussion">
+            {replyError && <p role="alert">{replyError}</p>}
+            <DiscussionThread
+              workspace={workspace}
+              scope="forum"
+              targetId={post.id}
+              onOpenAuth={onOpenAuth}
+            />
+            {related.length > 0 && (
+              <section className="article-related">
                 <h2>Thảo luận liên quan</h2>
-                {related.length ? (
-                  <ul className="forum-related-posts">
-                    {related.map((p) => (
-                      <li key={p.id}>
-                        <a href={forumPostUrl(p.id)}>{p.title}</a>
-                        <small>
-                          {
-                            p.replyCount
-                          }{" "}
-                          phản hồi
-                        </small>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="workspace-muted">Chưa có bài cùng chủ đề.</p>
-                )}
+                <ul>
+                  {related.map((p) => (
+                    <li key={p.id}>
+                      <a href={forumPostUrl(p.id)}>{p.title}</a>
+                      <small>{p.replyCount} phản hồi</small>
+                    </li>
+                  ))}
+                </ul>
               </section>
-              {course && (
-                <div className="forum-course">
-                  <CourseCard course={course} />
-                </div>
-              )}
-              <section className="workspace-panel forum-rules">
-                <h2>Thảo luận có cơ sở</h2>
-                <p>
-                  Đối chiếu câu trả lời với tài liệu và môi trường của bạn trước khi áp dụng. Nội
-                  dung ở đây là ví dụ để xem giao diện.
-                </p>
-              </section>
-            </aside>
+            )}
+            {course && (
+              <div className="forum-course">
+                <CourseCard course={course} />
+              </div>
+            )}
           </div>
         </>
       )}
@@ -188,7 +174,3 @@ export default function ForumDetailPage({ workspace, postId, onNavigate, onOpenA
     </ForumShell>
   );
 }
-
-
-
-

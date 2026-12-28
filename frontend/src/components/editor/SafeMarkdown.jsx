@@ -44,14 +44,20 @@ function CodeBlock({ text, language }) {
     </div>
   );
 }
-export default function SafeMarkdown({ content }) {
+export default function SafeMarkdown({ content, blocks = markdownBlocks(content || "") }) {
   return (
     <div className="workspace-markdown">
-      {markdownBlocks(content || "").map((block, index) =>
+      {blocks.map((block, index) =>
         block.type === "code" ? (
           <CodeBlock key={index} {...block} />
         ) : block.type === "heading" ? (
-          <h3 key={index}>{inline(block.text)}</h3>
+          block.id ? (
+            <h2 id={block.id} tabIndex={-1} key={index}>
+              {inline(block.text)}
+            </h2>
+          ) : (
+            <h3 key={index}>{inline(block.text)}</h3>
+          )
         ) : block.type === "list" ? (
           <p className="workspace-markdown-list" key={index}>
             • {inline(block.text)}
