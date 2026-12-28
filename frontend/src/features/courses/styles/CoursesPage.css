@@ -313,7 +313,7 @@
   border-radius: 11px;
   flex: none;
 }
-.is-list .catalog-design-card-info {
+.catalog-shelf .is-list .catalog-design-card-info {
   padding: 0;
   min-width: 0;
 }
@@ -326,7 +326,7 @@
   padding: 0;
   margin: 0;
 }
-.is-list .catalog-summary {
+.catalog-shelf .is-list .catalog-summary {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -372,7 +372,7 @@
     min-width: 0;
     max-width: none;
   }
-  .catalog-shelf .catalog-sort select {
+  .catalog-shelf .catalog-results-top .catalog-sort select {
     width: 0;
     padding-inline: 7px;
   }
@@ -385,7 +385,7 @@
   .is-list .catalog-design-card h3 {
     font-size: 0.98rem;
   }
-  .is-list .catalog-summary,
+  .catalog-shelf .is-list .catalog-summary,
   .is-list .catalog-design-card-info svg {
     display: none;
   }

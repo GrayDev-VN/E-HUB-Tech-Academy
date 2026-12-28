@@ -96,12 +96,12 @@
   background: #d7e6ff;
   color: var(--ehub-primary);
 }
-.course-console {
+.learning-journey {
   position: relative;
   isolation: isolate;
 }
-.course-console::before,
-.course-console::after {
+.learning-journey::before,
+.learning-journey::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -109,11 +109,11 @@
   pointer-events: none;
   z-index: -1;
 }
-.course-console::before {
+.learning-journey::before {
   background: linear-gradient(128deg, #8ceae3, #628fff 58%, #1146ec);
   transform: rotate(-4deg);
 }
-.course-console::after {
+.learning-journey::after {
   background: #ffffff70;
   border: 1px solid #fff;
   transform: rotate(3deg);
@@ -127,21 +127,13 @@
   color: #f8fbff;
 }
 .console-title,
-.console-title span,
-.console-bar,
-.console-bar span,
-.console-bar div,
-.console-rows a,
-.console-all {
+.console-title span {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.console-title,
-.console-bar {
-  justify-content: space-between;
-}
 .console-title {
+  justify-content: space-between;
   padding: 15px 22px;
   border-bottom: 1px solid #c1deff25;
   font:
@@ -164,107 +156,73 @@
 }
 .console-code {
   counter-reset: line;
-  padding: 17px 24px;
+  padding: 22px 6% 0;
   font:
-    500 clamp(0.9rem, 1.2vw, 1.06rem)/1.75 ui-monospace,
+    500 clamp(0.88rem, 1.13vw, 1.02rem)/1.85 ui-monospace,
     Consolas,
     monospace;
   color: #deefff;
 }
+.console-code div {
+  position: relative;
+  padding-left: 2.4em;
+  overflow-wrap: anywhere;
+}
 .console-code div::before {
+  position: absolute;
+  left: 0;
   counter-increment: line;
   content: counter(line);
-  color: #7d99c1;
-  display: inline-block;
-  width: 2.1em;
+  color: #7996bf;
+}
+.console-code .code-indent {
+  padding-left: 4.4em;
+}
+.code-comment {
+  color: #9cb5d8;
 }
 .console-code b {
-  color: #90afff;
+  color: #c6acff;
+  font-weight: inherit;
 }
 .console-code strong {
   color: #ffd48f;
+  font-weight: inherit;
 }
 .console-code em {
   font-style: normal;
   color: #75e7d6;
 }
-.console-output {
-  padding: 12px 22px 16px;
-  border-top: 1px solid #ffffff26;
-  background: #ffffff06;
+.journey-landscape {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 540 / 130;
+  margin-top: 14px;
+  background: radial-gradient(ellipse at 82% 100%, #2179e588, transparent 66%);
 }
-.console-bar {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #cadcff;
-}
-.console-bar div {
-  background: #06122a;
-  padding: 3px;
-  gap: 0;
-  border-radius: 10px;
-}
-.console-bar button {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  font-weight: 600;
-  border: 0;
-  background: transparent;
-  color: #bad0f1;
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-.console-bar button[aria-pressed="true"] {
+.journey-landscape p {
+  margin: 0;
+  padding: 2% 6% 0;
   color: white;
-  background: #265adc;
+  font-size: clamp(1.05rem, 1.65vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
-.console-frame :focus-visible {
-  outline-color: #8af4ee;
+.journey-landscape p span {
+  color: #75e7d6;
 }
-.console-rows {
-  min-height: 132px;
-  margin-block: 6px 10px;
+.journey-landscape svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
 }
-.console-rows p {
-  color: #cfdeff;
-  font-size: 0.9rem;
-}
-.console-rows a {
-  min-height: 44px;
-  color: white;
-  font-size: 0.87rem;
-  line-height: 1.45;
-  text-decoration: none;
-  border-bottom: 1px solid #cbe0ff1a;
-  gap: 10px;
-}
-.console-rows span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.console-rows strong {
-  font-weight: 550;
-  font-size: 0.78rem;
-  color: #86f0d1;
-  white-space: nowrap;
-}
-.console-rows svg {
-  color: #aac7ff;
-  flex: none;
-}
-.console-all {
-  width: fit-content;
-  color: #b6d5ff;
-  text-decoration: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  min-height: 32px;
-}
-.console-rows a:hover,
-.console-all:hover {
-  color: #91f9ef;
+.journey-trail {
+  stroke: #92faee;
+  stroke-width: 2;
+  fill: none;
+  stroke-linejoin: round;
 }
 .hero-tracks {
   display: grid;
@@ -328,38 +286,36 @@
   color: var(--accent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .console-rows a {
-    animation: result-enter 0.32s ease-out backwards;
+  .journey-trail {
+    stroke-dasharray: 1;
+    animation: journey-climb 1.5s 0.35s ease-out backwards;
   }
-  .console-rows a:nth-child(2) {
-    animation-delay: 55ms;
-  }
-  .console-rows a:nth-child(3) {
-    animation-delay: 110ms;
-  }
-  @keyframes result-enter {
+  @keyframes journey-climb {
     from {
-      opacity: 0;
-      transform: translateX(8px);
+      stroke-dashoffset: 1;
     }
   }
   .hero-tracks a,
   .hero-tracks svg,
-  .console-rows svg,
   .home-hero-actions svg {
     transition:
       transform 0.2s ease,
       background 0.2s ease;
   }
-  .hero-tracks a:hover > svg,
-  .console-rows a:hover svg {
+  .hero-tracks a:hover > svg {
     transform: translate(2px, -2px);
   }
   .home-hero-actions a:hover svg {
     transform: translateX(3px);
   }
 }
-@media (max-width: 1080px) {
+@media (min-width: 851px) and (max-width: 1390px) {
+  .home-hero .home-container,
+  #trang-chu .home-courses {
+    width: calc(100% - 120px);
+  }
+}
+@media (max-width: 1130px) {
   .hero-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -377,7 +333,7 @@
     padding-block: 38px 44px;
     gap: 42px;
   }
-  .course-console {
+  .learning-journey {
     width: min(96%, 560px);
     margin: auto;
   }
@@ -421,20 +377,22 @@
   .home-topic-shortcuts > span {
     display: none;
   }
-  .console-title,
-  .console-output,
+  .console-title {
+    padding: 12px 16px;
+  }
   .console-code {
-    padding-inline: 14px;
+    font-size: clamp(0.7rem, 3.25vw, 0.9rem);
+    padding: 16px 12px 0;
   }
-  .console-rows a {
-    font-size: 0.8rem;
-    gap: 6px;
+  .console-code div {
+    padding-left: 1.6em;
   }
-  .console-rows strong {
-    font-size: 0.72rem;
+  .console-code .code-indent {
+    padding-left: 2.9em;
   }
-  .console-bar button {
-    padding: 8px;
+  .journey-landscape p {
+    font-size: clamp(0.88rem, 4vw, 1.15rem);
+    padding-top: 0;
   }
   .console-lights {
     gap: 4px;
@@ -442,9 +400,6 @@
   .console-lights i {
     width: 7px;
     height: 7px;
-  }
-  .console-code {
-    padding-block: 12px;
   }
   .hero-tracks {
     padding: 6px;

@@ -199,6 +199,13 @@
   text-align: center;
 }
 
+@media (max-width: 960px) {
+  .live-lesson-section .workspace-form-actions {
+    flex-wrap: wrap;
+    padding-inline-end: 24px;
+  }
+}
+
 @media (max-width: 480px) {
   .workspace-thread--course {
     --comment-indent: 38px;

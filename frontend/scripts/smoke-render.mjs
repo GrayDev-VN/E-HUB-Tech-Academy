@@ -40,7 +40,21 @@ try {
   assert.match(renderComments("ADMIN", "ADMIN", true), /Xóa bình luận của bạn/);
 
   const course = getCourses()[0];
+  const catalog = {
+    categories: [{ slug: "frontend", name: "Frontend Engineering" }],
+    courses: Array.from({ length: 7 }, (_, index) => ({
+      ...course,
+      id: "test-" + index,
+      title: "React " + index,
+      category: "frontend",
+      categoryName: "Frontend Engineering",
+      price: index ? 0 : 119000,
+      type: index ? "FREE" : "PAID",
+    })),
+  };
   const cases = [
+    ["home", "HomePage", { catalog, onBrowseCourses() {} }],
+    ["courses", "CoursesPage", { catalog, search: "?categoryId=frontend&priceType=PAID" }],
     ["home", "HomePage", { onBrowseCourses() {} }],
     ["courses", "CoursesPage", {}],
     ["courses", "CourseDetailPage", { course }],
@@ -92,6 +106,18 @@ try {
       html.includes("<h1") || (page === "AdminPage" && html.includes("Đang tải dữ liệu quản trị")),
       `${page} must include its page heading.`,
     );
+    if (props.catalog && page === "HomePage") {
+      assert.match(html, /Xem thêm 1 khóa học/);
+      assert.ok(html.includes("journey.ts"));
+      assert.ok(!html.includes("courses.sql"));
+      assert.equal(html.match(/aria-label="Xem nhanh React /g)?.length, 6);
+    }
+    if (props.catalog && page === "CoursesPage") {
+      assert.match(html, /Bỏ bộ lọc Frontend Engineering/);
+      assert.match(html, /Bỏ bộ lọc Trả phí/);
+      assert.match(html, /aria-label="Xem nhanh React 0"/);
+      assert.doesNotMatch(html, /aria-label="Xem nhanh React [1-6]"/);
+    }
     assert.ok(!html.includes(">undefined<"), `${page} renders undefined content.`);
   }
   console.log(`Render checks passed: ${cases.length} screens and state variants.`);

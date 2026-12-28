@@ -124,6 +124,7 @@
 }
 .catalog-design-card {
   position: relative;
+  flex-direction: column;
 }
 .catalog-design-card .catalog-design-card-info {
   padding-bottom: 12px;
@@ -168,8 +169,23 @@
 .catalog-design-card .catalog-summary {
   display: none;
 }
-@media (max-width: 380px) {
-  .home-course-bottom {
-    gap: 7px;
+@media (max-width: 560px) {
+  .home-courses .home-course-bottom {
+    gap: 8px;
+    justify-content: flex-start;
+    padding-inline-end: 20px;
+  }
+  .home-courses .home-course-bottom > div:first-child {
+    width: 100%;
+  }
+  .home-courses .home-course-bottom :is(a, button) {
+    flex: 1;
+    min-height: 44px;
+    white-space: nowrap;
+    padding-inline: 6px;
+  }
+  .catalog-design-card .course-preview-trigger {
+    min-height: 44px;
+    margin-inline-end: 14px;
   }
 }

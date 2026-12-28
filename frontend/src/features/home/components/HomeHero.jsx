@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -6,95 +5,99 @@ import {
   ChartNoAxesCombined,
   Cloud,
   CodeXml,
-  Database,
+  FileCode2,
   Layers,
   PanelsTopLeft,
-  Terminal,
 } from "lucide-react";
-import { courseDetailUrl } from "@/lib/routes.js";
-import { formatCoursePrice } from "@/lib/format.js";
 import { catalogUrl } from "@/features/courses/utils/catalogCourses.js";
 import "../styles/HomeHero.css";
 
 const icons = { ai: ChartNoAxesCombined, backend: Braces, cloud: Cloud, frontend: PanelsTopLeft };
 
-function CourseConsole({ catalog }) {
-  const [free, setFree] = useState(true);
-  const matches = (catalog.courses ?? []).filter((course) =>
-    free ? course.price === 0 : course.price > 0,
-  );
-
+function LearningJourney() {
   return (
-    <section
-      className="course-console"
-      aria-label="Khám phá khóa học theo học phí"
+    <div
+      className="learning-journey"
+      role="img"
+      aria-label="Learn. Build. Grow. Hiểu bản chất, tự tay làm dự án và chia sẻ điều đã học."
       data-reveal=""
       data-reveal-delay="1"
     >
       <div className="console-frame">
-        <div className="console-title">
-          <span className="console-lights" aria-hidden="true">
+        <div className="console-title" aria-hidden="true">
+          <span className="console-lights">
             <i />
             <i />
             <i />
           </span>
           <span>
-            <Database size={14} aria-hidden="true" /> courses.sql
+            <FileCode2 size={15} /> journey.ts
           </span>
-          <CodeXml size={18} aria-hidden="true" />
+          <CodeXml size={18} />
         </div>
         <div className="console-code" aria-hidden="true">
+          <div className="code-comment">// Hành trình tại E-Hub</div>
           <div>
-            <b>SELECT</b> title, price
+            <b>const</b> journey = {"{"}
           </div>
-          <div>
-            <b>FROM</b> <em>courses</em>
+          <div className="code-indent">
+            learn: <em>"Hiểu bản chất"</em>,
           </div>
-          <div>
-            <b>WHERE</b> price {free ? "=" : ">"} <strong>0</strong>
+          <div className="code-indent">
+            build: <em>"Tự tay làm dự án"</em>,
           </div>
+          <div className="code-indent">
+            grow: <em>"Chia sẻ điều đã học"</em>,
+          </div>
+          <div>{"}"};</div>
           <div>
-            <b>LIMIT</b> <strong>3</strong>;
+            <b>await</b> <strong>start</strong>(journey);
           </div>
         </div>
-        <div className="console-output">
-          <div className="console-bar">
-            <span>
-              <Terminal size={16} aria-hidden="true" /> Kết quả
-            </span>
-            <div role="group" aria-label="Chọn học phí">
-              <button type="button" aria-pressed={free} onClick={() => setFree(true)}>
-                Miễn phí
-              </button>
-              <button type="button" aria-pressed={!free} onClick={() => setFree(false)}>
-                Trả phí
-              </button>
-            </div>
-          </div>
-          <div className="console-rows" aria-live="polite">
-            {catalog.loading ? (
-              <p>Đang tải khóa học…</p>
-            ) : catalog.error ? (
-              <p>Chưa tải được danh sách khóa học.</p>
-            ) : matches.length ? (
-              matches.slice(0, 3).map((course) => (
-                <a key={course.id} href={courseDetailUrl(course.id)}>
-                  <span>{course.title}</span>
-                  <strong>{formatCoursePrice(course.price)}</strong>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-              ))
-            ) : (
-              <p>Chưa có khóa học phù hợp.</p>
-            )}
-          </div>
-          <a className="console-all" href={catalogUrl({ priceType: free ? "FREE" : "PAID" })}>
-            Xem tất cả khóa học {free ? "miễn phí" : "trả phí"}{" "}
-            <ArrowRight size={15} aria-hidden="true" />
-          </a>
+        <div className="journey-landscape">
+          <p>
+            Learn. Build. <span>Grow.</span>
+          </p>
+          <svg viewBox="0 0 540 130" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ridge" x2="0" y2="1">
+                <stop stopColor="#5ce5f5" />
+                <stop offset="1" stopColor="#3463fa" stopOpacity=".18" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="#214da6"
+              opacity=".55"
+              d="M0 82 65 66 116 84 185 60 233 76 299 40 338 56 418 12 501 45 540 27V130H0Z"
+            />
+            <path
+              fill="url(#ridge)"
+              d="M0 111 92 82 154 95 231 65 270 76 351 36 390 50 454 21 540 60V130H0Z"
+            />
+            <path
+              fill="#153888"
+              d="M0 104 108 112 185 89 253 106 351 36 325 83 390 50 454 21 420 69 475 53 540 85V130H0Z"
+            />
+            <path
+              fill="#0b2256"
+              d="M0 111 92 99 208 120 290 88 350 109 414 81 477 96 540 57V130H0Z"
+            />
+            <path
+              className="journey-trail"
+              d="M0 111 92 82 154 95 231 65 270 76 351 36 390 50 454 21"
+              pathLength="1"
+            />
+            <g fill="white" stroke="#83ffeb" strokeWidth="2">
+              <circle cx="92" cy="82" r="3.2" />
+              <circle cx="231" cy="65" r="3.2" />
+              <circle cx="351" cy="36" r="3.2" />
+              <circle cx="454" cy="21" r="4.5" />
+              <circle cx="454" cy="21" r="11" fill="none" opacity=".48" />
+            </g>
+          </svg>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -143,7 +146,7 @@ export default function HomeHero({ catalog, onOpenRegister, signedIn }) {
             ))}
           </nav>
         </div>
-        <CourseConsole catalog={catalog} />
+        <LearningJourney />
       </div>
       {catalog.categories?.length > 0 && (
         <nav className="home-container hero-tracks" aria-label="Danh mục khóa học">

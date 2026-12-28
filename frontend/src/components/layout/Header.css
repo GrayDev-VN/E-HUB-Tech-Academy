@@ -229,6 +229,6 @@
   .home-account-actions .home-button { flex: none; }
 }
 @media (max-width: 420px) {
-  .home-header-inner:has(.home-account-actions) .home-logo > span { display: none; }
-  .home-page .home-account-actions .home-button { padding-inline: 7px; }
+  .home-header-inner:has(.home-account-actions) .home-logo > span:not(.ehub-logo-mark) { display: none; }
+  .home-page .home-account-actions .home-button { padding-inline: 7px; font-size: 13px; }
 }

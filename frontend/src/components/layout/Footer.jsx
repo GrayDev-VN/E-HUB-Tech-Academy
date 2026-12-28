@@ -10,15 +10,16 @@ export default function Footer({ onChooseCategory, isCatalog = false }) {
     <footer className="home-footer">
       <div className="home-container">
         <div className="home-footer-grid">
-          <div>
+          <div className="footer-brand">
             <a className="home-logo" href={home || "#trang-chu"}>
               <EHubLogoMark />
               <strong>E-HUB Tech Academy</strong>
             </a>
-            <p className="footer-tagline">Learn. Build. Grow.</p>
-            <p>
-              Nền tảng học công nghệ thực chiến, kết nối kiến thức với thực tiễn, giúp bạn phát
-              triển kỹ năng và tự tin xây dựng sự nghiệp trong lĩnh vực công nghệ.
+            <p className="footer-description">
+              Học công nghệ qua từng dự án, từ dòng code đầu tiên đến sản phẩm hoàn chỉnh.
+            </p>
+            <p className="footer-tagline">
+              Learn. Build. <span>Grow.</span>
             </p>
           </div>
           <div>
