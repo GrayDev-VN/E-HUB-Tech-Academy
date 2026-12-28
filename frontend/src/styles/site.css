@@ -373,3 +373,19 @@
     transform: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-landscape p,
+  .footer-brand .footer-tagline {
+    width: fit-content;
+    animation: ehub-tagline-sway 0.85s ease-in-out infinite alternate;
+  }
+  @keyframes ehub-tagline-sway {
+    from {
+      transform: translateX(-8px) rotate(-3deg);
+    }
+    to {
+      transform: translateX(8px) rotate(3deg);
+    }
+  }
+}
