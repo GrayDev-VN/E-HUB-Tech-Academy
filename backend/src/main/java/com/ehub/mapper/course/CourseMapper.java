@@ -96,7 +96,7 @@ public interface CourseMapper {
             return null;
         }
         return CourseSummary.builder()
-                .thumbnailObjectKey(course.getThumbnailObjectKey())
+                .coverUrl(coverUrl(course))
                 .id(course.getId())
                 .title(course.getTitle())
                 .type(course.getType() != null ? course.getType().name() : null)

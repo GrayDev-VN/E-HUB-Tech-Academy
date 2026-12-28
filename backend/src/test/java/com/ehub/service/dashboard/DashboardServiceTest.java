@@ -35,6 +35,17 @@ class DashboardServiceTest {
     }
 
     @Test
+    void rejectsPeriodLongerThan366DaysBeforeQuerying() {
+        var from = Instant.parse("2026-01-01T00:00:00Z");
+        var to = Instant.parse("2027-01-03T00:00:00Z");
+
+        BaseException error = assertThrows(BaseException.class, () -> service.get(from, to));
+
+        assertEquals(ErrorCode.DASHBOARD_PERIOD_INVALID, error.getErrorCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     void buildsNetRevenueFromActualAggregates() {
         Instant from = Instant.parse("2026-12-01T00:00:00Z");
         Instant to = Instant.parse("2026-12-08T00:00:00Z");

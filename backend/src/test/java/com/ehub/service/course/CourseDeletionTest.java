@@ -44,7 +44,7 @@ class CourseDeletionTest {
     void enrollmentBlocksDeletionBeforeTouchingVideoOrStorage() {
         UUID id = UUID.randomUUID();
         Course course = Course.builder().id(id).build();
-        when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.lockById(id)).thenReturn(Optional.of(course));
         when(enrollmentRepository.existsByCourseId(id)).thenReturn(true);
 
         BaseException error = assertThrows(BaseException.class, () -> service.delete(id));
@@ -58,7 +58,7 @@ class CourseDeletionTest {
     @Test
     void missingCourseReturnsNotFoundBeforeCheckingEnrollment() {
         UUID id = UUID.randomUUID();
-        when(courseRepository.findById(id)).thenReturn(Optional.empty());
+        when(courseRepository.lockById(id)).thenReturn(Optional.empty());
 
         BaseException error = assertThrows(BaseException.class, () -> service.delete(id));
 
@@ -71,7 +71,7 @@ class CourseDeletionTest {
         UUID id = UUID.randomUUID();
         Course course = Course.builder().id(id).thumbnailObjectKey("thumbnail-key").build();
         CourseVideo video = CourseVideo.builder().objectKey("video-key").build();
-        when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.lockById(id)).thenReturn(Optional.of(course));
         when(courseVideoRepository.findByCourseId(id)).thenReturn(List.of(video));
 
         TransactionSynchronizationManager.initSynchronization();
@@ -96,7 +96,7 @@ class CourseDeletionTest {
     void databaseConstraintFailureNeverDeletesStoredFiles() {
         UUID id = UUID.randomUUID();
         Course course = Course.builder().id(id).build();
-        when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.lockById(id)).thenReturn(Optional.of(course));
         when(courseVideoRepository.findByCourseId(id)).thenReturn(List.of());
         doThrow(new DataIntegrityViolationException("foreign key"))
                 .when(courseRepository).flush();

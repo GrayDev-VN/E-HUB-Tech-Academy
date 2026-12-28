@@ -1,6 +1,8 @@
 import { Users, BookOpen, GraduationCap, ShoppingBag, Wallet } from "lucide-react";
 import { formatAdminMoney } from "@/services/adminService.js";
 
+const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "UTC" });
+
 const cards = [
   ["Người dùng", (data) => data.counts.users.toLocaleString("vi-VN"), Users],
   ["Khóa học", (data) => data.counts.courses.toLocaleString("vi-VN"), BookOpen],
@@ -21,14 +23,21 @@ function ActivityChart({ title, values, field }) {
               <span
                 key={point.date}
                 className="ov-chart-bar"
-                style={{ height: point[field] ? `${Math.max(3, (point[field] / peak) * 100)}%` : "0%" }}
-                title={`${new Date(`${point.date}T00:00:00Z`).toLocaleDateString("vi-VN")}: ${point[field]}`}
+                style={{
+                  height: point[field] ? `${Math.max(3, (point[field] / peak) * 100)}%` : "0%",
+                }}
+                title={`${dateFormat.format(new Date(`${point.date}T00:00:00Z`))}: ${point[field]}`}
               />
             ))}
           </div>
-          <div className="ov-chart-labels"><span>{values[0].date}</span><span>{values.at(-1).date}</span></div>
+          <div className="ov-chart-labels">
+            <span>{values[0].date}</span>
+            <span>{values.at(-1).date}</span>
+          </div>
         </>
-      ) : <p className="admin-muted">Chưa có dữ liệu trong khoảng thời gian này.</p>}
+      ) : (
+        <p className="admin-muted">Chưa có dữ liệu trong khoảng thời gian này.</p>
+      )}
     </article>
   );
 }
@@ -40,14 +49,21 @@ export default function AdminDashboard({ data }) {
       <header className="ov-heading ov-title">
         <div>
           <h1>Tổng quan học viện</h1>
-          <p>Số liệu đang có trong PostgreSQL · {new Date(data.period.from).toLocaleDateString("vi-VN")} – {new Date(data.period.to).toLocaleDateString("vi-VN")}</p>
+          <p>
+            {dateFormat.format(new Date(data.period.from))} –{" "}
+            {dateFormat.format(new Date(Date.parse(data.period.to) - 1))} · UTC
+          </p>
         </div>
-        <a className="admin-button primary" href="/admin/courses/new">Tạo khóa học</a>
+        <a className="admin-button primary" href="/admin/courses/new">
+          Tạo khóa học
+        </a>
       </header>
       <div className="ov-kpis" aria-label="Chỉ số học viện">
         {cards.map(([label, value, Icon]) => (
           <article className="admin-panel" key={label}>
-            <span><Icon size={18} /> {label}</span>
+            <span>
+              <Icon size={18} /> {label}
+            </span>
             <strong>{value(data)}</strong>
           </article>
         ))}
@@ -58,9 +74,14 @@ export default function AdminDashboard({ data }) {
       </section>
       <section className="admin-panel">
         <h2>Hoạt động học tập</h2>
-        <p>{data.counts.activeEnrollments.toLocaleString("vi-VN")} lượt ghi danh đang hoạt động.</p>
-        <p>Doanh thu gộp: {formatAdminMoney(data.revenue.gross)} · Hoàn tiền thành công: {formatAdminMoney(data.revenue.refund)}</p>
-        <p className="admin-muted">Biểu đồ theo ngày sẽ có dữ liệu sau khi hoàn thành luồng payment và phát sinh giao dịch thật.</p>
+        <p>
+          {data.counts.activeEnrollments.toLocaleString("vi-VN")} lượt ghi danh trong kỳ đang hoạt
+          động.
+        </p>
+        <p>
+          Doanh thu gộp: {formatAdminMoney(data.revenue.gross)} · Hoàn tiền thành công:{" "}
+          {formatAdminMoney(data.revenue.refund)}
+        </p>
       </section>
     </section>
   );

@@ -142,6 +142,7 @@ public enum ErrorCode {
     FORUM_SLUG_EXISTS(4507, "Slug diễn đàn đã tồn tại", HttpStatus.CONFLICT),
     FORUM_TOPIC_IN_USE(4508, "Chuyên mục đang được bài viết sử dụng", HttpStatus.CONFLICT),
     FORUM_TAG_IN_USE(4509, "Thẻ đang được bài viết sử dụng", HttpStatus.CONFLICT),
+    FORUM_SORT_INVALID(4510, "sort phải là newest hoặc oldest", HttpStatus.BAD_REQUEST),
     DASHBOARD_PERIOD_INVALID(4601, "Khoảng thời gian thống kê không hợp lệ", HttpStatus.BAD_REQUEST),
     USER_NOT_FOUND(1301, "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND),
     LAST_ACTIVE_ADMIN(1302, "Không thể khóa quản trị viên đang hoạt động cuối cùng", HttpStatus.CONFLICT),

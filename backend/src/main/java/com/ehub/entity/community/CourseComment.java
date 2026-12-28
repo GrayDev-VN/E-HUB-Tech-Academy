@@ -27,6 +27,9 @@ public class CourseComment {
     @Column(name = "author_id", nullable = false)
     private UUID authorId;
 
+    @Column(name = "moderator_id")
+    private UUID moderatorId;
+
     @Column(name = "parent_id")
     private UUID parentId;
 

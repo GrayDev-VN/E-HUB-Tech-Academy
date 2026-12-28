@@ -24,6 +24,7 @@ const pillars = [
     description:
       "Đặt câu hỏi, chia sẻ góc nhìn và trao đổi cùng cộng đồng. Những cuộc thảo luận giúp việc học không dừng lại ở một video.",
     link: "Kết nối cộng đồng",
+    href: "/forum",
     color: "blue",
   },
   {
@@ -37,7 +38,7 @@ const pillars = [
   },
 ];
 
-export default function LearningPillars({ onOpenAuth }) {
+export default function LearningPillars({ onStart }) {
   return (
     <section className="home-pillars" id="triet-ly" aria-labelledby="pillars-heading">
       <div className="home-container">
@@ -65,7 +66,7 @@ export default function LearningPillars({ onOpenAuth }) {
               {href ? (
                 <a href={href}>{link}</a>
               ) : (
-                <button type="button" onClick={() => onOpenAuth("register")}>
+                <button type="button" onClick={onStart}>
                   {link}
                 </button>
               )}

@@ -27,6 +27,11 @@ public class CourseVideoProviderImpl implements CourseVideoProvider {
         return videos.findById(courseVideoId).map(this::toInfo);
     }
 
+    @Override
+    public Optional<CourseVideoInfo> findFirstInCourse(UUID courseId) {
+        return videos.findFirstByCourseIdOrderByPositionAsc(courseId).map(this::toInfo);
+    }
+
     private CourseVideoInfo toInfo(CourseVideo video) {
         return new CourseVideoInfo(video.getId(), video.getCourse().getId(), video.getTitle(),
                 video.getPosition(), video.getObjectKey());

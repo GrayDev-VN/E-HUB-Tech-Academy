@@ -12,4 +12,6 @@ public interface CourseAttachmentRepository extends JpaRepository<CourseAttachme
     Optional<CourseAttachment> findByIdAndCourseId(UUID id, UUID courseId);   // Chặn xóa nhầm file của course khác
 
     List<CourseAttachment> findByCourseId(UUID courseId);                     // Dùng khi xóa course
+
+    List<CourseAttachment> findByCourseIdOrderByCreatedAtAscIdAsc(UUID courseId);
 }

@@ -18,5 +18,7 @@ public interface CourseVideoRepository extends JpaRepository<CourseVideo, UUID> 
 
     List<CourseVideo> findByCourseIdOrderByPositionAsc(UUID courseId);
 
+    Optional<CourseVideo> findFirstByCourseIdOrderByPositionAsc(UUID courseId);
+
     Optional<CourseVideo> findTopByCourseIdOrderByPositionDesc(UUID courseId);
 }

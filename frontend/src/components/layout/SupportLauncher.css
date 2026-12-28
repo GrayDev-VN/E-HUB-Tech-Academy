@@ -9,7 +9,8 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: var(--ehub-primary);
+  background: linear-gradient(145deg, #184ddb, var(--ehub-primary) 68%);
+  isolation: isolate;
   color: white;
   box-shadow: 0 6px 22px color-mix(in srgb, var(--ehub-primary) 19%, transparent);
   cursor: pointer;
@@ -23,18 +24,147 @@
   white-space: nowrap;
   opacity: 0;
   transform: translateX(0.25rem);
-  transition: opacity 150ms, transform 150ms;
+  transition:
+    opacity 150ms,
+    transform 150ms;
   pointer-events: none;
 }
-.support-launcher:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
-.support-launcher:focus-visible { outline: 3px solid var(--ehub-focus); outline-offset: 3px; }
-.support-dialog { width: min(30rem, calc(100vw - 2rem)); }
-.support-panel { padding: clamp(1.25rem, 5vw, 2rem); }
-.support-panel h2 { margin: 0; padding-right: 2rem; }
-.support-panel h2:focus { outline: none; }
-.support-panel p { color: var(--ehub-muted); }
-.support-panel fieldset { display: grid; gap: 0.85rem; border: 0; margin: 0; padding: 0; min-width: 0; }
-.support-panel label { display: grid; gap: 0.3rem; font-weight: 600; }
+.support-launcher:is(:hover, :focus-visible) span {
+  opacity: 1;
+  transform: none;
+}
+.support-launcher:focus-visible {
+  outline: 3px solid var(--ehub-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 1439px) {
+  .support-launcher {
+    width: 2.75rem;
+    height: 2.75rem;
+    right: max(0.5rem, env(safe-area-inset-right));
+  }
+  .support-launcher.chatbot-launcher {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
+  }
+  .support-launcher > svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+.support-launcher::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px #397aff;
+  pointer-events: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .support-launcher {
+    transition:
+      transform 0.2s ease-out,
+      box-shadow 0.2s ease-out;
+    --signal-delay: 3.3s;
+  }
+  .support-launcher.chatbot-launcher {
+    --signal-delay: 0.6s;
+  }
+  .support-launcher[aria-expanded="false"]::before {
+    animation: launcher-halo 6s var(--signal-delay) ease-out infinite;
+  }
+  .support-launcher[aria-expanded="false"] > svg {
+    animation: headset-call 6s var(--signal-delay) ease-in-out infinite;
+  }
+  .support-launcher.chatbot-launcher[aria-expanded="false"] > svg {
+    animation-name: chatbot-wave;
+  }
+  .support-launcher:is(:hover, :focus-visible) {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px #123dc653;
+  }
+  .support-launcher[aria-expanded="false"]:is(:hover, :focus-visible) > svg {
+    animation: none;
+    transform: scale(1.1);
+  }
+  .support-launcher:active {
+    transform: scale(0.94);
+  }
+  @keyframes launcher-halo {
+    0% {
+      transform: scale(0.96);
+      opacity: 0;
+    }
+    3% {
+      opacity: 0.42;
+    }
+    22%,
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+  }
+  @keyframes chatbot-wave {
+    0%,
+    22%,
+    100% {
+      transform: none;
+    }
+    6% {
+      transform: translateY(-3px) rotate(-10deg);
+    }
+    12% {
+      transform: translateY(-2px) rotate(8deg);
+    }
+    17% {
+      transform: translateY(-1px) rotate(-4deg);
+    }
+  }
+  @keyframes headset-call {
+    0%,
+    16%,
+    100% {
+      transform: none;
+    }
+    4%,
+    10% {
+      transform: rotate(-12deg);
+    }
+    7%,
+    13% {
+      transform: rotate(10deg);
+    }
+  }
+}
+.support-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+}
+.support-panel {
+  padding: clamp(1.25rem, 5vw, 2rem);
+}
+.support-panel h2 {
+  margin: 0;
+  padding-right: 2rem;
+}
+.support-panel h2:focus {
+  outline: none;
+}
+.support-panel p {
+  color: var(--ehub-muted);
+}
+.support-panel fieldset {
+  display: grid;
+  gap: 0.85rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.support-panel label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
 .support-panel :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
@@ -46,7 +176,9 @@
   color: inherit;
   background: white;
 }
-.support-panel textarea { resize: vertical; }
+.support-panel textarea {
+  resize: vertical;
+}
 .support-panel .login-button {
   min-height: 2.75rem;
   padding: 0.6rem 1rem;
@@ -58,8 +190,15 @@
   font-weight: 650;
   cursor: pointer;
 }
-.support-panel fieldset:disabled .login-button { opacity: 0.65; cursor: wait; }
-.support-panel .support-error { color: #a22222; }
+.support-panel fieldset:disabled .login-button {
+  opacity: 0.65;
+  cursor: wait;
+}
+.support-panel .support-error {
+  color: #a22222;
+}
 @media (prefers-reduced-motion: reduce) {
-  .support-launcher span { transition: none; }
+  .support-launcher span {
+    transition: none;
+  }
 }

@@ -233,7 +233,9 @@ export function AdminCourseEditor(props) {
     <>
       <a href="/admin/courses">← Danh sách khóa học</a>
       <h1>{course ? "Chỉnh sửa khóa học" : "Tạo khóa học"}</h1>
-      <p className="admin-lead">Học phí: <strong>{formatCoursePrice(course)}</strong></p>
+      <p className="admin-lead">
+        Học phí: <strong>{formatCoursePrice(course)}</strong>
+      </p>
       {!data.categories.length && (
         <p>
           Hãy <a href="/admin/categories">tạo danh mục</a> trước khi tạo khóa học.
@@ -270,14 +272,29 @@ export function AdminCourseEditor(props) {
             <textarea rows={4} name="syllabusText" defaultValue={course?.syllabusText} required />
           </Field>
           <Field label="Học phí (VND, 0 nếu miễn phí)">
-            <input name="price" type="number" min="0" max="2147483647" step="1" defaultValue={course?.price ?? 0} required />
+            <input
+              name="price"
+              type="number"
+              min="0"
+              max="2147483647"
+              step="1"
+              defaultValue={course?.price ?? 0}
+              required
+            />
           </Field>
           {course?.coverUrl && <CourseCover course={course} />}
-          {course && !course.coverUrl && <p role="status">Khóa này chưa có ảnh bìa. Dùng mục Cập nhật ảnh bìa để bổ sung.</p>}
+          {course && !course.coverUrl && (
+            <p role="status">Khóa này chưa có ảnh bìa. Dùng mục Cập nhật ảnh bìa để bổ sung.</p>
+          )}
           {!course && (
             <>
               <Field label="Ảnh bìa" hint="JPG, PNG hoặc WebP. Tối đa 7 MB.">
-                <input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" required />
+                <input
+                  name="thumbnail"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                />
               </Field>
               <Field label="Tên video">
                 <input name="videoTitle" maxLength={255} required />
@@ -313,7 +330,9 @@ const mediaKinds = [
 
 function formatCoursePrice(course) {
   if (!course || course.type === "FREE") return "Miễn phí · 0 ₫";
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(course.price);
+  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
+    course.price,
+  );
 }
 
 function VideoLessons({ course, token, revision, locked, onBusyChange }) {
@@ -434,9 +453,51 @@ function VideoLessons({ course, token, revision, locked, onBusyChange }) {
   );
 }
 
+function AttachmentList({ courseId, token, revision, onRemove, locked }) {
+  const [result, setResult] = useState(null);
+  const path = `${courseUrl(courseId)}/attachments`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request(path, { token, signal: controller.signal })
+      .then((items) => {
+        if (!controller.signal.aborted) setResult({ revision, items });
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted) setResult({ revision, error: failure.message });
+      });
+    return () => controller.abort();
+  }, [path, token, revision]);
+
+  if (result?.revision !== revision) return <p role="status">Đang tải tài liệu…</p>;
+  if (result.error) return <ErrorMessage error={result.error} />;
+  if (!result.items.length) return <p>Khóa học chưa có tài liệu PDF.</p>;
+  return (
+    <ul>
+      {result.items.map((file) => (
+        <li key={file.id}>
+          {file.originalName}{" "}
+          <button
+            type="button"
+            className="danger"
+            disabled={locked}
+            onClick={() => {
+              if (window.confirm(`Xóa tài liệu “${file.originalName}” khỏi khóa học?`))
+                onRemove(file.id);
+            }}
+          >
+            Xóa PDF
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function UploadPanel(props) {
   const { course, api, token } = props;
   const [videoRevision, setVideoRevision] = useState(0);
+  const [attachmentRevision, setAttachmentRevision] = useState(0);
   const [lessonsBusy, setLessonsBusy] = useState(false);
   const action = useAction(props);
   const mediaBusy = action.pending || lessonsBusy;
@@ -466,6 +527,7 @@ function UploadPanel(props) {
               });
               form.reset();
               if (kind === "video") setVideoRevision((value) => value + 1);
+              if (kind === "attachment") setAttachmentRevision((value) => value + 1);
             }, "Đã upload vào MinIO.");
           }}
         >
@@ -477,6 +539,19 @@ function UploadPanel(props) {
           </button>
         </form>
       ))}
+      <AttachmentList
+        key={course.id}
+        courseId={course.id}
+        token={token}
+        revision={attachmentRevision}
+        locked={mediaBusy}
+        onRemove={(id) => {
+          void action.run(async () => {
+            await api(`${courseUrl(course.id)}/attachments/${id}`, { method: "DELETE" });
+            setAttachmentRevision((value) => value + 1);
+          }, "Đã xóa tài liệu PDF.");
+        }}
+      />
       <ErrorMessage error={action.error} />
     </section>
   );

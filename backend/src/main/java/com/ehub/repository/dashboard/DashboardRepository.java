@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @Repository
@@ -73,7 +74,7 @@ public class DashboardRepository {
                 group by activity_day, metric
                 order by activity_day
                 """, (rs, row) -> new ActivityCountRow(
-                rs.getDate("activity_day").toLocalDate(), rs.getString("metric"), rs.getLong("total")),
+                rs.getObject("activity_day", LocalDate.class), rs.getString("metric"), rs.getLong("total")),
                 start, end, start, end, start, end, start, end);
     }
 

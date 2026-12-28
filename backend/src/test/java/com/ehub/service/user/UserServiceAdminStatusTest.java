@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,7 +52,8 @@ class UserServiceAdminStatusTest {
     void blockingTheLastActiveAdminReturnsConflictWithoutChangingAccount() {
         UUID adminId = UUID.randomUUID();
         User admin = admin(adminId, "admin@example.invalid");
-        when(users.findById(adminId)).thenReturn(Optional.of(admin));
+        when(users.findRoleById(adminId)).thenReturn(Optional.of(UserRole.ADMIN));
+        when(users.lockProfile(adminId)).thenReturn(Optional.of(admin));
         when(users.lockActiveAdmins()).thenReturn(List.of(admin));
 
         BaseException error = assertThrows(BaseException.class,
@@ -70,7 +72,8 @@ class UserServiceAdminStatusTest {
         User otherAdmin = admin(UUID.randomUUID(), "other@example.invalid");
         UserResponse expected = new UserResponse(adminId, admin.getEmail(), admin.getDisplayName(),
                 UserRole.ADMIN, UserStatus.BLOCKED, null, null);
-        when(users.findById(adminId)).thenReturn(Optional.of(admin));
+        when(users.findRoleById(adminId)).thenReturn(Optional.of(UserRole.ADMIN));
+        when(users.lockProfile(adminId)).thenReturn(Optional.of(admin));
         when(users.lockActiveAdmins()).thenReturn(List.of(admin, otherAdmin));
         when(mapper.toResponse(admin)).thenReturn(expected);
 
@@ -79,7 +82,10 @@ class UserServiceAdminStatusTest {
         assertEquals(expected, response);
         assertEquals(UserStatus.BLOCKED, admin.getStatus());
         assertEquals(1, admin.getTokenVersion());
-        verify(users).flush();
+        var order = inOrder(users);
+        order.verify(users).lockActiveAdmins();
+        order.verify(users).lockProfile(adminId);
+        order.verify(users).flush();
     }
 
     private static User admin(UUID id, String email) {

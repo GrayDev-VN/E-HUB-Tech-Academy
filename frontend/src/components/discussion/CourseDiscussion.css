@@ -8,8 +8,13 @@
   color: var(--comment-ink);
 }
 
-.workspace-thread--course .workspace-section-heading { margin: 0 0 16px; }
-.workspace-thread--course .workspace-section-heading h2 { margin: 0; font-size: clamp(1.1rem, 2vw, 1.42rem); }
+.workspace-thread--course .workspace-section-heading {
+  margin: 0 0 16px;
+}
+.workspace-thread--course .workspace-section-heading h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.42rem);
+}
 .workspace-thread--course .workspace-reply-form {
   padding: 0;
   margin: 0 0 12px;
@@ -32,9 +37,9 @@
   height: 34px;
   flex: none;
   border-radius: 50%;
-  background: var(--comment-ink);
+  background: var(--comment-accent);
   color: white;
-  font-size: .72rem;
+  font-size: 0.72rem;
   font-weight: 750;
   text-transform: uppercase;
 }
@@ -42,7 +47,7 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 78px;
+  min-height: 100px;
   padding: 10px 12px;
   resize: vertical;
   border: 1px solid var(--comment-line);
@@ -52,20 +57,40 @@
   font: inherit;
   line-height: 1.55;
 }
-.workspace-thread--course .course-comment-input:focus-visible { outline: 2px solid var(--comment-accent); outline-offset: 2px; }
-.workspace-thread--course .workspace-form-actions { gap: 8px; margin-top: 8px; }
-.workspace-thread--course .course-comment-compose-body .workspace-form-actions { justify-content: space-between; }
-.workspace-thread--course .workspace-form-actions > span { width: auto; color: var(--comment-muted); font-size: .79rem; }
-.workspace-thread--course .workspace-form-actions .home-button-primary {
-  border-color: var(--comment-ink);
-  background: var(--comment-ink);
-  color: white;
-  font-size: .86rem;
+.workspace-thread--course .course-comment-input:focus-visible {
+  outline: 2px solid var(--comment-accent);
+  outline-offset: 2px;
 }
-.workspace-thread--course .workspace-form-actions .home-button-primary:disabled { opacity: .58; cursor: default; }
-.workspace-thread--course .workspace-feedback:empty { display: none; }
+.workspace-thread--course .workspace-form-actions {
+  gap: 8px;
+  margin-top: 8px;
+}
+.workspace-thread--course .course-comment-compose-body .workspace-form-actions {
+  justify-content: space-between;
+}
+.workspace-thread--course .workspace-form-actions > span {
+  width: auto;
+  color: var(--comment-muted);
+  font-size: 0.79rem;
+}
+.workspace-thread--course .workspace-form-actions .home-button-primary {
+  border-color: var(--comment-accent);
+  background: var(--comment-accent);
+  color: white;
+  font-size: 0.86rem;
+}
+.workspace-thread--course .workspace-form-actions .home-button-primary:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.workspace-thread--course .workspace-feedback:empty {
+  display: none;
+}
 .workspace-thread--course .workspace-feedback,
-.workspace-thread--course .course-comment-muted { color: var(--comment-muted); font-size: .88rem; }
+.workspace-thread--course .course-comment-muted {
+  color: var(--comment-muted);
+  font-size: 0.88rem;
+}
 .workspace-thread--course .workspace-reply {
   padding: 12px 0 0;
   margin: 0 0 14px;
@@ -74,35 +99,126 @@
   background: transparent;
   box-shadow: none;
 }
-.workspace-thread--course .workspace-author { gap: 12px; }
-.workspace-thread--course .workspace-author > div:first-of-type { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; }
-.workspace-thread--course .workspace-author strong { color: var(--comment-ink); font-size: .93rem; overflow-wrap: anywhere; }
-.workspace-thread--course .workspace-author small { margin: 0; color: var(--comment-muted); font-size: .8rem; }
-.workspace-thread--course .workspace-author small::before { content: "· "; }
-.workspace-thread--course .workspace-inline-actions { gap: 2px; }
-.workspace-thread--course .workspace-inline-actions button { color: var(--comment-muted); background: transparent; padding: 5px; }
-.workspace-thread--course .workspace-inline-actions button:hover { background: var(--ehub-primary-soft); }
-.workspace-thread--course .workspace-reply > :is(.workspace-markdown, form, .workspace-reply-action) { margin-inline-start: var(--comment-indent); }
-.workspace-thread--course .workspace-reply > .workspace-markdown { margin-top: 5px; color: var(--comment-ink); font-size: .93rem; }
-.workspace-thread--course .workspace-reply > .workspace-markdown > :last-child { margin-bottom: 0; }
-.workspace-thread--course .workspace-reply > form { margin-top: 8px; }
-.workspace-thread--course .workspace-reply-action { margin-top: 2px; padding-inline: 0; color: var(--comment-accent); background: transparent; font-size: .85rem; font-weight: 700; }
-.workspace-thread--course .workspace-reply-action:hover { text-decoration: underline; }
+.workspace-thread--course .workspace-author {
+  gap: 12px;
+}
+.workspace-thread--course .workspace-author > div:first-of-type {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+}
+.workspace-thread--course .workspace-author strong {
+  color: var(--comment-ink);
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+.workspace-thread--course .workspace-author small {
+  margin: 0;
+  color: var(--comment-muted);
+  font-size: 0.8rem;
+}
+.workspace-thread--course .workspace-author small::before {
+  content: "· ";
+}
+.workspace-thread--course .workspace-inline-actions {
+  gap: 2px;
+}
+.workspace-thread--course .workspace-inline-actions button {
+  color: var(--comment-muted);
+  background: transparent;
+  padding: 5px;
+}
+.workspace-thread--course .workspace-inline-actions button:hover {
+  background: var(--ehub-primary-soft);
+}
+.workspace-thread--course
+  .workspace-reply
+  > :is(.workspace-markdown, form, .workspace-reply-action) {
+  margin-inline-start: var(--comment-indent);
+}
+.workspace-thread--course .workspace-reply > .workspace-markdown {
+  margin-top: 5px;
+  color: var(--comment-ink);
+  font-size: 0.93rem;
+}
+.workspace-thread--course .workspace-reply > .workspace-markdown > :last-child {
+  margin-bottom: 0;
+}
+.workspace-thread--course .workspace-reply > form {
+  margin-top: 8px;
+}
+.workspace-thread--course .workspace-reply-action {
+  margin-top: 2px;
+  padding-inline: 0;
+  color: var(--comment-accent);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.workspace-thread--course .workspace-reply-action:hover {
+  text-decoration: underline;
+}
 .workspace-thread--course .workspace-reply.is-nested {
   padding: 0 0 0 12px;
   margin: 12px 0 0 var(--comment-indent);
   border-inline-start: 2px solid var(--comment-line);
   background: transparent;
 }
-.workspace-thread--course .workspace-reply-target { background: var(--ehub-primary-soft); color: var(--comment-accent); }
-.workspace-thread--course .workspace-reply-target button { color: inherit; }
+.workspace-thread--course .workspace-reply-target {
+  background: var(--ehub-primary-soft);
+  color: var(--comment-accent);
+}
+.workspace-thread--course .workspace-reply-target button {
+  color: inherit;
+}
+
+.workspace-thread--course .comment-staff,
+.workspace-thread--course h2 span {
+  background: var(--ehub-primary-soft);
+  color: var(--comment-accent);
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.workspace-thread--course .workspace-reply:not(.is-nested) {
+  border-top: 1px solid var(--comment-line);
+  padding-top: 18px;
+}
+.workspace-thread--course .workspace-reply-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+.workspace-thread--course .course-comment-muted {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--ehub-surface-subtle);
+  text-align: center;
+}
 
 @media (max-width: 480px) {
-  .workspace-thread--course { --comment-indent: 38px; }
-  .workspace-thread--course form.workspace-reply-form { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+  .workspace-thread--course {
+    --comment-indent: 38px;
+  }
+  .workspace-thread--course form.workspace-reply-form {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
+  }
   .course-comment-avatar,
-  .workspace-thread--course .workspace-author > span:first-child { width: 28px; height: 28px; }
-  .workspace-thread--course .workspace-author { gap: 10px; }
-  .workspace-thread--course .workspace-author { flex-wrap: wrap; }
-  .workspace-thread--course .workspace-inline-actions { margin-left: 0; }
+  .workspace-thread--course .workspace-author > span:first-child {
+    width: 28px;
+    height: 28px;
+  }
+  .workspace-thread--course .workspace-author {
+    gap: 10px;
+  }
+  .workspace-thread--course .workspace-author {
+    flex-wrap: wrap;
+  }
+  .workspace-thread--course .workspace-inline-actions {
+    margin-left: 0;
+  }
 }

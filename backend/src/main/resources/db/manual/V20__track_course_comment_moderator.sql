@@ -1,0 +1,2 @@
+ALTER TABLE course_comments
+    ADD COLUMN IF NOT EXISTS moderator_id UUID REFERENCES users(id) ON DELETE SET NULL;

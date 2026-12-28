@@ -24,7 +24,7 @@ public class CommunityMapper {
 
     public CommentResponse toCommentResponse(
             CourseComment comment,
-            AuthorSummaryResponse author
+            CommentResponse.Author author
     ) {
         return new CommentResponse(
                 comment.getId(),
@@ -33,7 +33,8 @@ public class CommunityMapper {
                 comment.getParentId(),
                 comment.getContent(),
                 comment.getCreatedAt(),
-                comment.getUpdatedAt()
+                comment.getUpdatedAt(),
+                comment.getModeratorId() != null
         );
     }
 

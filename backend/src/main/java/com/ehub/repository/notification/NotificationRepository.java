@@ -2,9 +2,11 @@ package com.ehub.repository.notification;
 
 import com.ehub.entity.notification.Notification;
 import com.ehub.entity.notification.NotificationType;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +21,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     Page<Notification> findByUserIdAndReadAtIsNullOrderByCreatedAtDescIdDesc(UUID userId, Pageable pageable);
 
     Optional<Notification> findFirstByUserIdAndTypeAndReferenceTypeAndReferenceId(UUID userId, NotificationType type, String referenceType, UUID referenceId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Notification> findByIdAndUserId(UUID id, UUID userId);
 
     @Modifying
     @Query(value = """

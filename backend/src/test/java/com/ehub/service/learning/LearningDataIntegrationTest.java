@@ -1,7 +1,10 @@
 package com.ehub.service.learning;
 
+import com.ehub.dto.learning.CourseReviewRequest;
 import com.ehub.dto.learning.NoteRequest;
 import com.ehub.dto.user.LearnerContext;
+import com.ehub.exception.BaseException;
+import com.ehub.exception.ErrorCode;
 import com.ehub.repository.learning.NoteRepository;
 import com.ehub.security.jwt.JwtService;
 import com.ehub.service.user.CurrentLearnerProvider;
@@ -28,6 +31,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -115,6 +119,13 @@ class LearningDataIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.items[0].content").value("Ghi chú qua HTTP"));
 
+        mvc.perform(post("/api/v1/courses/{courseId}/notes", courseId)
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"timestampSeconds\":15,\"content\":\"Video mặc định\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.courseVideoId").value(courseVideoId.toString()));
+
         mvc.perform(put("/api/v1/courses/{courseId}/reviews/me", courseId)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -124,10 +135,28 @@ class LearningDataIntegrationTest {
         mvc.perform(get("/api/v1/courses/{courseId}/reviews", courseId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.items[0].content").value("Review qua HTTP"));
+        mvc.perform(put("/api/v1/courses/{courseId}/reviews/me", courseId)
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":4,\"content\":\"Đánh giá đã sửa\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.rating").value(4));
+        assertEquals(1L, jdbc.queryForObject(
+                "select count(*) from reviews where user_id=? and course_id=?", Long.class, userId, courseId));
         mvc.perform(delete("/api/v1/courses/{courseId}/reviews/me", courseId)
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.deleted").value(true));
+    }
+
+    @Test
+    void adminCannotUseLearnerNotesOrWriteAReview() {
+        when(currentLearnerProvider.getCurrentLearner()).thenReturn(LearnerContext.builder()
+                .userId(userId).role("ADMIN").status("ACTIVE").build());
+        assertEquals(ErrorCode.LEARNER_ACCESS_DENIED, assertThrows(BaseException.class,
+                () -> learningData.listCourseNotes(courseId, null, 0, 20)).getErrorCode());
+        assertEquals(ErrorCode.LEARNER_ACCESS_DENIED, assertThrows(BaseException.class,
+                () -> learningData.saveReview(courseId, new CourseReviewRequest(5, "Admin"))).getErrorCode());
     }
 
     private String learnerToken() {

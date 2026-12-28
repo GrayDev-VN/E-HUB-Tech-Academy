@@ -27,9 +27,12 @@ export default function useCourseComments(courseId, enabled, session) {
           roots.map((root) => listAll(`${base}/${root.id}/replies`, options)),
         );
         if (!options.signal.aborted) {
-          setResult({ courseId, replies: [...roots, ...children.flat()].map(
-            (item) => toDiscussionReply(item, courseId),
-          ) });
+          setResult({
+            courseId,
+            replies: [...roots, ...children.flat()].map((item) =>
+              toDiscussionReply(item, courseId),
+            ),
+          });
         }
       } catch (error) {
         if (!options.signal.aborted) setResult({ courseId, replies: [], error: error.message });
@@ -39,8 +42,9 @@ export default function useCourseComments(courseId, enabled, session) {
     return () => controller.abort();
   }, [base, courseId, enabled]);
   const current = result?.courseId === courseId ? result : null;
-  const currentUser = session?.user?.role === "LEARNER" ? session.user : null;
-  const mutate = (path, method, body) => request(base + path, { method, token: session?.token, body });
+  const currentUser = ["LEARNER", "ADMIN"].includes(session?.user?.role) ? session.user : null;
+  const mutate = (path, method, body) =>
+    request(base + path, { method, token: session?.token, body });
   function updateReplies(update) {
     setResult((previous) => ({
       courseId,
@@ -54,11 +58,11 @@ export default function useCourseComments(courseId, enabled, session) {
     currentUser,
     async addReply(_scope, _target, content, parentId) {
       const reply = toDiscussionReply(await mutate("", "POST", { content, parentId }), courseId);
-      updateReplies((items) => parentId ? [...items, reply] : [reply, ...items]);
+      updateReplies((items) => (parentId ? [...items, reply] : [reply, ...items]));
     },
     async editReply(id, content) {
       const reply = toDiscussionReply(await mutate(`/${id}`, "PATCH", { content }), courseId);
-      updateReplies((items) => items.map((item) => item.id === id ? reply : item));
+      updateReplies((items) => items.map((item) => (item.id === id ? reply : item)));
     },
     async deleteReply(id) {
       await mutate(`/${id}`, "DELETE");

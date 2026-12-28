@@ -18,7 +18,7 @@ import java.util.UUID;
 public class CourseSummary {
     private UUID id;
     private String title;
-    private String thumbnailObjectKey;
+    private String coverUrl;
     private String type;
     private BigDecimal price;
 }

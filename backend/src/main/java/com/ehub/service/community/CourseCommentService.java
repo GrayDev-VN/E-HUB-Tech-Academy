@@ -1,7 +1,6 @@
 package com.ehub.service.community;
 
 import com.ehub.common.PageData;
-import com.ehub.dto.community.AuthorSummaryResponse;
 import com.ehub.dto.community.CommentResponse;
 import com.ehub.dto.community.CreateCommentRequest;
 import com.ehub.dto.community.UpdateCommentRequest;
@@ -55,7 +54,7 @@ public class CourseCommentService {
     @Transactional
     public CommentResponse create(UUID courseId, UUID actorId, CreateCommentRequest request) {
         requireCourse(courseId);
-        var actor = requireLearner(actorId, courseId);
+        var actor = requireParticipant(actorId, courseId);
         String content = validContent(request.content());
         if (request.parentId() != null) {
             repository.lockVisibleRoot(request.parentId(), courseId)
@@ -75,18 +74,24 @@ public class CourseCommentService {
     public CommentResponse update(UUID courseId, UUID commentId, UUID actorId,
                                   UpdateCommentRequest request) {
         requireCourse(courseId);
-        var actor = requireLearner(actorId, courseId);
+        var actor = requireParticipant(actorId, courseId);
         CourseComment comment = visibleForUpdate(courseId, commentId);
-        requireOwner(comment, actor.getId());
+        boolean own = actorId.equals(comment.getAuthorId());
+        var writer = own ? actor : repository.findActor(comment.getAuthorId())
+                .orElseThrow(() -> new BaseException(ErrorCode.COMMENT_AUTHOR_MISSING));
+        if (!own && !("ADMIN".equals(actor.getRole()) && "LEARNER".equals(writer.getRole()))) {
+            throw new BaseException(ErrorCode.COMMENT_ACCESS_DENIED);
+        }
+        comment.setModeratorId(own ? null : actorId);
         comment.setContent(validContent(request.content()));
         comment = repository.saveAndFlush(comment);
-        return mapper.toCommentResponse(comment, author(actor));
+        return mapper.toCommentResponse(comment, author(writer));
     }
 
     @Transactional
     public void delete(UUID courseId, UUID commentId, UUID actorId) {
         requireCourse(courseId);
-        var actor = requireLearner(actorId, courseId);
+        var actor = requireParticipant(actorId, courseId);
         CourseComment comment = visibleForUpdate(courseId, commentId);
         requireOwner(comment, actor.getId());
         comment.setDeletedAt(Instant.now());
@@ -107,14 +112,19 @@ public class CourseCommentService {
                 .orElseThrow(() -> new BaseException(ErrorCode.COMMENT_NOT_FOUND));
     }
 
-    private CourseCommentRepository.ActorView requireLearner(UUID actorId, UUID courseId) {
+    private CourseCommentRepository.ActorView requireParticipant(UUID actorId, UUID courseId) {
         if (actorId == null) {
             throw new BaseException(ErrorCode.COMMENT_AUTH_REQUIRED);
         }
         var actor = repository.findActor(actorId)
                 .orElseThrow(() -> new BaseException(ErrorCode.COMMENT_AUTH_REQUIRED));
-        if (!"LEARNER".equals(actor.getRole()) || !"ACTIVE".equals(actor.getStatus())
-                || !repository.hasActiveEnrollment(actorId, courseId)) {
+        if (!"ACTIVE".equals(actor.getStatus())) {
+            throw new BaseException(ErrorCode.COMMENT_ACCESS_DENIED);
+        }
+        if ("ADMIN".equals(actor.getRole())) {
+            return actor;
+        }
+        if (!"LEARNER".equals(actor.getRole()) || !repository.hasActiveEnrollment(actorId, courseId)) {
             throw new BaseException(ErrorCode.COMMENT_ACCESS_DENIED);
         }
         return actor;
@@ -147,21 +157,21 @@ public class CourseCommentService {
         return PageRequest.of(page, size, Sort.by(direction, "createdAt", "id"));
     }
 
-    private AuthorSummaryResponse author(CourseCommentRepository.AuthorView row) {
-        return new AuthorSummaryResponse(row.getId(), row.getDisplayName(), row.getAvatarUrl());
+    private CommentResponse.Author author(CourseCommentRepository.AuthorView row) {
+        return new CommentResponse.Author(row.getId(), row.getDisplayName(), row.getAvatarUrl(), row.getRole());
     }
 
     private PageData<CommentResponse> mapPage(Page<CourseComment> comments) {
         Set<UUID> ids = comments.getContent().stream()
                 .map(CourseComment::getAuthorId).collect(Collectors.toSet());
-        Map<UUID, AuthorSummaryResponse> authors = new HashMap<>();
+        Map<UUID, CommentResponse.Author> authors = new HashMap<>();
         if (!ids.isEmpty()) {
             for (var row : repository.findAuthors(ids)) {
                 authors.put(row.getId(), author(row));
             }
         }
         return PageData.from(comments.map(comment -> {
-            AuthorSummaryResponse author = authors.get(comment.getAuthorId());
+            var author = authors.get(comment.getAuthorId());
             if (author == null) {
                 throw new BaseException(ErrorCode.COMMENT_AUTHOR_MISSING);
             }

@@ -39,11 +39,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.timeout;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -71,11 +73,13 @@ class AuthFlowIntegrationTest {
 
     private MockMvc mvc;
     private String email;
+    private String replacementEmail;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
         email = "auth-test-" + UUID.randomUUID() + "@example.invalid";
+        replacementEmail = "new-" + email;
         when(mail.createMimeMessage()).thenAnswer(invocation -> new MimeMessage((jakarta.mail.Session) null));
     }
 
@@ -85,6 +89,61 @@ class AuthFlowIntegrationTest {
         jdbc.update("delete from password_reset_tokens where user_id in (select id from users where email = ?)", email);
         jdbc.update("delete from support_requests where email = ?", email);
         jdbc.update("delete from users where email = ?", email);
+        jdbc.update("delete from users where email = ?", replacementEmail);
+    }
+
+    @Test
+    void emailChangeRequiresMailboxConfirmationAndRevokesOldSession() throws Exception {
+        register(email).andExpect(status().isCreated());
+        confirm(mailedToken()).andExpect(status().isOk());
+        var signedIn = login(PASSWORD).andExpect(status().isOk()).andReturn().getResponse();
+        String access = json.readTree(signedIn.getContentAsString()).path("result").path("accessToken").asText();
+        clearInvocations(mail);
+
+        requestEmailChange("wrong-password", access).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1290));
+        requestEmailChange(PASSWORD, access).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.email").value(email))
+                .andExpect(jsonPath("$.result.pendingEmail").doesNotExist());
+        String token = mailedToken(replacementEmail);
+        requestEmailChange(PASSWORD, access).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.email").value(email));
+        login(PASSWORD).andExpect(status().isOk());
+        login(replacementEmail, PASSWORD).andExpect(status().isUnauthorized());
+
+        confirm(token).andExpect(status().isOk());
+        confirm(token).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/refresh").cookie(signedIn.getCookie("ehub_refresh")))
+                .andExpect(status().isUnauthorized());
+        login(PASSWORD).andExpect(status().isUnauthorized());
+        login(replacementEmail, PASSWORD).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.user.email").value(replacementEmail));
+    }
+
+    @Test
+    void failedEmailChangeDeliveryLeavesCurrentProfileAndSessionIntact() throws Exception {
+        register(email).andExpect(status().isCreated());
+        confirm(mailedToken()).andExpect(status().isOk());
+        String access = accessToken().substring("Bearer ".length());
+        doThrow(new MailSendException("test")).when(mail).send(any(MimeMessage.class));
+
+        requestEmailChange(PASSWORD, access).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.email").value(email))
+                .andExpect(jsonPath("$.result.displayName").value("Test Learner"));
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from users where email = ? and pending_email is not null", Integer.class, email));
+    }
+
+    private ResultActions requestEmailChange(String password, String access) throws Exception {
+        return mvc.perform(patch("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("displayName", "Updated Learner",
+                        "email", replacementEmail, "currentPassword", password))));
     }
 
     @Test
@@ -114,6 +173,31 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, accessToken()))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminUsersListsAccountsWithoutKeywordAndSupportsFilters() throws Exception {
+        String path = "/api/v1/admin/users";
+        register(email).andExpect(status().isCreated());
+        confirm(mailedToken()).andExpect(status().isOk());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, accessToken()))
+                .andExpect(status().isForbidden());
+
+        jdbc.update("update users set role = 'ADMIN' where email = ?", email);
+        String adminToken = accessToken();
+        mvc.perform(get(path).param("size", "1").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items.length()").value(1))
+                .andExpect(jsonPath("$.result.items[0].passwordHash").doesNotExist());
+        mvc.perform(get(path).param("q", " ").param("role", "ADMIN").param("status", "ACTIVE")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items[0].role").value("ADMIN"));
+        mvc.perform(get(path).param("q", email.toUpperCase(Locale.ROOT))
+                        .header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items.length()").value(1))
+                .andExpect(jsonPath("$.result.items[0].email").value(email));
     }
 
     @Test
@@ -313,9 +397,14 @@ class AuthFlowIntegrationTest {
     }
 
     private String mailedToken() throws Exception {
+        return mailedToken(email);
+    }
+
+    private String mailedToken(String expectedRecipient) throws Exception {
         var capture = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mail).send(capture.capture());
         MimeMessage mail = capture.getValue();
+        assertEquals(expectedRecipient, mail.getAllRecipients()[0].toString());
         mail.saveChanges();
         String html = htmlBody(mail);
         var fragment = java.util.regex.Pattern.compile("/login#verify=([A-Za-z0-9_-]{43})").matcher(html);
@@ -347,8 +436,12 @@ class AuthFlowIntegrationTest {
     }
 
     private ResultActions login(String password) throws Exception {
+        return login(email, password);
+    }
+
+    private ResultActions login(String address, String password) throws Exception {
         return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email", email, "password", password))));
+                .content(json.writeValueAsString(Map.of("email", address, "password", password))));
     }
 
     private String accessToken() throws Exception {

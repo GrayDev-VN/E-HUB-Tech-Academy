@@ -45,10 +45,11 @@ public class SupportRequestService {
 
     @Transactional
     public SupportRequestResponse markRead(java.util.UUID id) {
-        SupportRequest request = requests.findById(id)
+        SupportRequest request = requests.lockById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.SUPPORT_REQUEST_NOT_FOUND));
         request.markRead(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
-        return mapper.toResponse(requests.saveAndFlush(request));
+        requests.flush();
+        return mapper.toResponse(request);
     }
 
     private Pageable pageable(int page, int size) {

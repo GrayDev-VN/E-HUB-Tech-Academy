@@ -74,7 +74,7 @@ public class CourseCommentController {
         if (learner == null || learner.getUserId() == null) {
             throw new BaseException(ErrorCode.COMMENT_AUTH_REQUIRED);
         }
-        if (!"LEARNER".equals(learner.getRole()) || !"ACTIVE".equals(learner.getStatus())) {
+        if (!"ACTIVE".equals(learner.getStatus())) {
             throw new BaseException(ErrorCode.COMMENT_ACCESS_DENIED);
         }
         return learner.getUserId();

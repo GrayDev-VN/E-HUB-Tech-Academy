@@ -6,10 +6,12 @@ import java.util.UUID;
 public record CommentResponse(
         UUID id,
         UUID courseId,
-        AuthorSummaryResponse author,
+        Author author,
         UUID parentId,
         String content,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        boolean editedByAdmin
 ) {
+    public record Author(UUID id, String displayName, String avatarUrl, String role) {}
 }

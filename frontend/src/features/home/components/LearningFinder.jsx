@@ -1,26 +1,23 @@
 import { useState } from "react";
 import { CircleCheck, Compass } from "lucide-react";
 
-const questions = [
-  {
-    title: "Bạn muốn khám phá chủ đề nào?",
-    choices: [
-      { value: "backend", label: "Backend & Microservices" },
-      { value: "cloud", label: "Cloud & DevOps" },
-      { value: "ai", label: "AI & Dữ liệu" },
-    ],
-  },
-  {
-    title: "Bạn muốn bắt đầu với mức học phí nào?",
-    choices: [
-      { value: "all", label: "Xem tất cả lựa chọn" },
-      { value: "free", label: "Ưu tiên khóa học miễn phí" },
-      { value: "paid", label: "Khám phá các khóa có học phí" },
-    ],
-  },
-];
+const feeQuestion = {
+  title: "Bạn muốn bắt đầu với mức học phí nào?",
+  choices: [
+    { value: "all", label: "Xem tất cả lựa chọn" },
+    { value: "free", label: "Ưu tiên khóa học miễn phí" },
+    { value: "paid", label: "Khám phá các khóa có học phí" },
+  ],
+};
 
-export default function LearningFinder({ onApply }) {
+export default function LearningFinder({ onApply, categories }) {
+  const questions = [
+    {
+      title: "Bạn muốn khám phá chủ đề nào?",
+      choices: categories.map(({ name, slug }) => ({ label: name, value: slug })),
+    },
+    feeQuestion,
+  ];
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState(["", ""]);
   const question = questions[step];

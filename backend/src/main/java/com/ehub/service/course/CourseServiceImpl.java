@@ -76,13 +76,21 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
             throw new BaseException(ErrorCode.COURSE_SLUG_EXISTS);               // 409
         }
 
-        String prefix = "courses/" + UUID.randomUUID();
-        String videoKey = prefix + "/video/" + UUID.randomUUID() + videoExtension;
-        String thumbnailKey = prefix + "/thumbnail/" + UUID.randomUUID() + thumbnailExtension;
+        Course course = courseMapper.toEntity(request);
+        CourseType type = request.type() == null ? CourseType.FREE : request.type();
+        BigDecimal price = request.price() == null ? BigDecimal.ZERO : request.price();
+        if ((type == CourseType.FREE && price.compareTo(BigDecimal.ZERO) != 0)
+                || (type == CourseType.PAID && price.signum() <= 0)) {
+            throw new BaseException(ErrorCode.PAID_COURSE_PRICE_INVALID);
+        }
+        course.setType(type);
+        course.setPrice(price);
+        String videoKey = CourseMediaKeys.newKey(course, "video", videoExtension);
+        String thumbnailKey = CourseMediaKeys.newKey(course, "thumbnail", thumbnailExtension);
         try {
             mediaStorageService.upload(thumbnailKey, thumbnail);
             mediaStorageService.upload(videoKey, video);
-            return transactionTemplate.execute(status -> saveCourseWithVideo(request, video, videoKey, thumbnailKey));
+            return transactionTemplate.execute(status -> saveCourseWithVideo(course, request, video, videoKey, thumbnailKey));
         } catch (RuntimeException exception) {
             mediaStorageService.deleteQuietly(videoKey);
             mediaStorageService.deleteQuietly(thumbnailKey);
@@ -93,21 +101,12 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
         }
     }
 
-    private AdminCourseResponse saveCourseWithVideo(CreateCourseRequest request,
+    private AdminCourseResponse saveCourseWithVideo(Course course, CreateCourseRequest request,
                                                     MultipartFile video,
                                                     String objectKey, String thumbnailKey) {
         Category category = categoryRepository.getReferenceById(request.categoryId()); // Lấy "tham chiếu" (proxy) để gán FK, chưa cần SELECT
 
-        Course course = courseMapper.toEntity(request);                          // DTO → Entity (title, slug, description, syllabusText)
         course.setCategory(category);
-        CourseType type = request.type() == null ? CourseType.FREE : request.type();
-        BigDecimal price = request.price() == null ? BigDecimal.ZERO : request.price();
-        if ((type == CourseType.FREE && price.compareTo(BigDecimal.ZERO) != 0)
-                || (type == CourseType.PAID && price.signum() <= 0)) {
-            throw new BaseException(ErrorCode.PAID_COURSE_PRICE_INVALID);
-        }
-        course.setType(type);
-        course.setPrice(price);
         course.setThumbnailObjectKey(thumbnailKey);
         Course savedCourse = courseRepository.saveAndFlush(course);
 
@@ -229,7 +228,7 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     @Transactional
     @Override                                                                    // Ghi đè hàm của interface
     public AdminCourseResponse update(UUID id, UpdateCourseRequest request) {
-        Course course = findCourse(id);                                          // 404
+        Course course = lockCourse(id);
         if (request.slug() != null && courseRepository.existsBySlugAndIdNot(request.slug(), id)) {
             throw new BaseException(ErrorCode.COURSE_SLUG_EXISTS);               // 409
         }
@@ -263,7 +262,7 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     @Transactional
     @Override
     public void delete(UUID id) {
-        Course course = findCourse(id);
+        Course course = lockCourse(id);
         // Enrollment dùng UUID, nên DB tạo từ entity có thể chưa có FK tới course.
         if (enrollmentRepository.existsByCourseId(id)) {
             throw new BaseException(ErrorCode.COURSE_IN_USE);
@@ -295,6 +294,11 @@ public class CourseServiceImpl implements CourseService { // Cài đặt interfa
     // ===================== HÀM PHỤ =====================
     private Course findCourse(UUID id) {
         return courseRepository.findById(id)
+                .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
+    }
+
+    private Course lockCourse(UUID id) {
+        return courseRepository.lockById(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
     }
 

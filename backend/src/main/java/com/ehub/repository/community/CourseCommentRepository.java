@@ -76,7 +76,7 @@ public interface CourseCommentRepository extends JpaRepository<CourseComment, UU
     boolean courseExists(@Param("courseId") UUID courseId);
 
     @Query(value = """
-            SELECT id AS "id", display_name AS "displayName", avatar_url AS "avatarUrl"
+            SELECT id AS "id", display_name AS "displayName", avatar_url AS "avatarUrl", role AS "role"
             FROM users WHERE id IN (:ids)
             """, nativeQuery = true)
     List<AuthorView> findAuthors(@Param("ids") Collection<UUID> ids);
@@ -102,10 +102,10 @@ public interface CourseCommentRepository extends JpaRepository<CourseComment, UU
         UUID getId();
         String getDisplayName();
         String getAvatarUrl();
+        String getRole();
     }
 
     interface ActorView extends AuthorView {
-        String getRole();
         String getStatus();
     }
 }

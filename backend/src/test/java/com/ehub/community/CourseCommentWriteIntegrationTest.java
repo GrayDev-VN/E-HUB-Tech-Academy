@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -64,6 +65,9 @@ class CourseCommentWriteIntegrationTest {
 
     @BeforeEach
     void seedIsolatedFixtures() {
+        String database = jdbc.queryForObject("select current_database()", String.class);
+        assertTrue(database != null && database.startsWith("ehub_refactor_test"),
+                "Course comment integration tests require an isolated ehub_refactor_test database");
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         UUID category = UUID.randomUUID();
         course = UUID.randomUUID();
@@ -82,8 +86,32 @@ class CourseCommentWriteIntegrationTest {
         enroll(owner, "ACTIVE");
         enroll(otherLearner, "ACTIVE");
         enroll(blocked, "ACTIVE");
-        enroll(admin, "ACTIVE");
         enroll(revoked, "REVOKED");
+    }
+
+    @Test
+    void purchasedEnrollmentAllowsCommentsUntilRevoked() throws Exception {
+        jdbc.update("update courses set type = 'PAID', price = 100000 where id = ?", otherCourse);
+        UUID order = jdbc.queryForObject("""
+                insert into orders (user_id, status, total, currency)
+                values (?, 'PAID', 100000, 'VND') returning id
+                """, UUID.class, owner);
+        UUID item = jdbc.queryForObject("""
+                insert into order_items (order_id, course_id, course_title_snapshot, unit_price_snapshot)
+                values (?, ?, 'Fixture paid course', 100000) returning id
+                """, UUID.class, order, otherCourse);
+        jdbc.update("""
+                insert into enrollments (user_id, course_id, order_item_id, source, status)
+                values (?, ?, ?, 'PURCHASE', 'ACTIVE')
+                """, owner, otherCourse, item);
+        String paidPath = "/api/v1/courses/" + otherCourse + "/comments";
+        mvc.perform(as(post(paidPath), owner).contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Purchased course comment")))
+                .andExpect(status().isCreated());
+        jdbc.update("update enrollments set status = 'REVOKED', revoked_at = CURRENT_TIMESTAMP where order_item_id = ?", item);
+        mvc.perform(as(post(paidPath), owner).contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Revoked course comment")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -196,8 +224,53 @@ class CourseCommentWriteIntegrationTest {
     }
 
     @Test
-    void administratorHasNoCourseCommentAuthorOverride() throws Exception {
-        assertWritesForbidden(admin);
+    void activeAdminParticipatesWithoutEnrollment() throws Exception {
+        mvc.perform(as(post(url()), admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Admin question")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result.author.role").value("ADMIN"));
+        var root = comment(course, owner, null, false);
+        mvc.perform(as(post(url()), admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(replyBody(root.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result.author.id").value(admin.toString()));
+        var mine = comment(course, admin, null, false);
+        mvc.perform(as(patch(url() + "/" + mine.getId()), admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Edited")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.editedByAdmin").value(false));
+        mvc.perform(as(delete(url() + "/" + mine.getId()), admin)).andExpect(status().isOk());
+    }
+
+    @Test
+    void adminCanEditButCannotDeleteLearnerCommentsAndReplies() throws Exception {
+        var root = comment(course, owner, null, false);
+        var reply = comment(course, owner, root.getId(), false);
+        for (var item : java.util.List.of(root, reply)) {
+            String path = url() + "/" + item.getId();
+            mvc.perform(as(patch(path), admin).contentType(MediaType.APPLICATION_JSON)
+                            .content(contentBody("Moderated")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.result.author.id").value(owner.toString()))
+                    .andExpect(jsonPath("$.result.author.role").value("LEARNER"))
+                    .andExpect(jsonPath("$.result.editedByAdmin").value(true));
+            mvc.perform(as(delete(path), admin)).andExpect(status().isForbidden());
+            assertEquals(admin, jdbc.queryForObject(
+                    "SELECT moderator_id FROM course_comments WHERE id = ?", UUID.class, item.getId()));
+        }
+        mvc.perform(get(url())).andExpect(jsonPath("$.result.items[0].editedByAdmin").value(true));
+        mvc.perform(get(url() + "/" + root.getId() + "/replies"))
+                .andExpect(jsonPath("$.result.items[0].author.id").value(owner.toString()))
+                .andExpect(jsonPath("$.result.items[0].content").value("Moderated"));
+    }
+
+    @Test
+    void adminCannotEditAnotherAdminsCommentAndBlockedAdminCannotWrite() throws Exception {
+        var other = comment(course, addUser("ADMIN", "ACTIVE"), null, false);
+        mvc.perform(as(patch(url() + "/" + other.getId()), admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(contentBody("Not allowed")))
+                .andExpect(status().isForbidden());
+        assertWritesForbidden(addUser("ADMIN", "BLOCKED"));
     }
 
     @Test
@@ -323,7 +396,8 @@ class CourseCommentWriteIntegrationTest {
     private MockHttpServletRequestBuilder as(
             MockHttpServletRequestBuilder request, UUID actor) {
         when(currentLearnerProvider.getCurrentLearner()).thenReturn(
-                LearnerContext.builder().userId(actor).role("LEARNER").status("ACTIVE").build());
+                LearnerContext.builder().userId(actor).role(actor.equals(admin) ? "ADMIN" : "LEARNER")
+                        .status("ACTIVE").build());
         return request;
     }
 

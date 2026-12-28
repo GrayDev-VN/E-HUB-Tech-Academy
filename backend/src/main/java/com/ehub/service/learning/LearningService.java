@@ -10,6 +10,7 @@ import com.ehub.entity.enrollment.EnrollmentStatus;
 import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import com.ehub.repository.enrollment.EnrollmentRepository;
+import com.ehub.service.course.CourseMediaService;
 import com.ehub.service.course.CourseSummaryProvider;
 import com.ehub.service.course.CourseVideoProvider;
 import com.ehub.service.user.CurrentLearnerProvider;
@@ -33,9 +34,10 @@ public class LearningService {
     private final CourseVideoProvider courseVideoProvider;
     private final VideoPlaybackUrlProvider videoPlaybackUrlProvider;
     private final EnrollmentRepository enrollmentRepository;
+    private final CourseMediaService courseMediaService;
 
     @Transactional(readOnly = true)
-    public CourseLearningResponse getCourseLearning(UUID courseId) {
+    public CourseLearningResponse getCourseLearning(UUID courseId, boolean includePlaybackUrls) {
         LearnerContext learner = requireActiveLearner();
         requireCourse(courseId);
         requireCourseAccess(learner, courseId);
@@ -43,10 +45,9 @@ public class LearningService {
         List<LearningVideoResponse> videos = courseVideoProvider.findByCourseId(courseId).stream()
                 .sorted(Comparator.comparing(CourseVideoInfo::position))
                 .map(video -> new LearningVideoResponse(video.id(), video.title(), video.position(),
-                        videoPlaybackUrlProvider.getPlaybackUrl(video)
-                                .orElseThrow(() -> new BaseException(ErrorCode.MEDIA_PLAYBACK_UNAVAILABLE))))
+                        includePlaybackUrls ? playbackUrl(video) : null))
                 .toList();
-        return new CourseLearningResponse(courseId, videos);
+        return new CourseLearningResponse(courseId, videos, courseMediaService.listAttachments(courseId));
     }
 
     @Transactional(readOnly = true)
@@ -54,13 +55,18 @@ public class LearningService {
         LearnerContext learner = requireActiveLearner();
         requireCourse(courseId);
         requireCourseAccess(learner, courseId);
-        CourseVideoInfo video = courseVideoProvider.findById(courseVideoId)
+        var candidate = courseVideoId == null ? courseVideoProvider.findFirstInCourse(courseId)
+                : courseVideoProvider.findById(courseVideoId);
+        CourseVideoInfo video = candidate
                 .filter(item -> item.courseId().equals(courseId))
                 .orElseThrow(() -> new BaseException(ErrorCode.COURSE_VIDEO_NOT_FOUND));
         Instant expiresAt = Instant.now().plus(MEDIA_ACCESS_TTL);
-        String url = videoPlaybackUrlProvider.getPlaybackUrl(video)
+        return new MediaAccessResponse(playbackUrl(video), expiresAt);
+    }
+
+    private String playbackUrl(CourseVideoInfo video) {
+        return videoPlaybackUrlProvider.getPlaybackUrl(video)
                 .orElseThrow(() -> new BaseException(ErrorCode.MEDIA_PLAYBACK_UNAVAILABLE));
-        return new MediaAccessResponse(url, expiresAt);
     }
 
     private LearnerContext requireActiveLearner() {

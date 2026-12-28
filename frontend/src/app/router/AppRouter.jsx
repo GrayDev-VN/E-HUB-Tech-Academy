@@ -85,7 +85,7 @@ export default function AppRouter({ route, course, location, navigate, onOpenAut
       break;
     case "learn":
       if (/^[0-9a-f-]{36}$/i.test(route.id)) {
-        page = <DatabaseCoursePage key={route.id} id={route.id} learning {...props} />;
+        page = <DatabaseCoursePage key={route.id} id={route.id} learning hash={location.hash} {...props} />;
         break;
       }
       page = <LearningPage key={route.id} {...props} course={course} search={location.search} />;

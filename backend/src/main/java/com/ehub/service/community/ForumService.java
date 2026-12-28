@@ -29,6 +29,7 @@ import com.ehub.repository.community.ForumTagRepository;
 import com.ehub.repository.community.ForumTopicRepository;
 import com.ehub.repository.user.UserRepository;
 import com.ehub.entity.user.User;
+import com.ehub.entity.user.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -58,12 +59,16 @@ public class ForumService {
     private final UserRepository users;
     private final CommunityMapper mapper;
 
-    public List<TopicResponse> topics() {
-        return topics.findAllByOrderByNameAsc().stream().map(mapper::toTopicResponse).toList();
+    public PageData<TopicResponse> topics(int page, int size) {
+        return PageData.from(topics.findAll(pageable(page, size, Sort.Direction.ASC, "name", "id"))
+                .map(mapper::toTopicResponse));
     }
 
-    public List<TagResponse> tags() {
-        return tags.findAllByOrderByNameAsc().stream().map(mapper::toTagResponse).toList();
+    public PageData<TagResponse> tags(String keyword, int page, int size) {
+        Pageable pageable = pageable(page, size, Sort.Direction.ASC, "name", "id");
+        String search = searchTerm(keyword);
+        var result = search.isEmpty() ? tags.findAll(pageable) : tags.findByNameContainingIgnoreCase(search, pageable);
+        return PageData.from(result.map(mapper::toTagResponse));
     }
 
     @Transactional
@@ -120,11 +125,16 @@ public class ForumService {
         tags.delete(tag);
     }
 
-    public PageData<PostResponse> listPosts(UUID topicId, UUID tagId, String keyword, int page, int size) {
-        Pageable pageable = pageable(page, size, Sort.Direction.DESC, "createdAt", "id");
-        String search = keyword == null || keyword.isBlank() ? null : keyword.strip();
-        if (search != null && search.length() > 120) throw new BaseException(ErrorCode.FORUM_CONTENT_INVALID);
-        Page<ForumPost> result = posts.searchVisible(topicId, tagId, search == null ? "" : search, pageable);
+    public PageData<PostResponse> listPosts(UUID topicId, UUID tagId, String keyword, String sort, int page, int size) {
+        Sort.Direction direction = switch (sort) {
+            case "newest" -> Sort.Direction.DESC;
+            case "oldest" -> Sort.Direction.ASC;
+            default -> throw new BaseException(ErrorCode.FORUM_SORT_INVALID);
+        };
+        Pageable pageable = pageable(page, size, direction, "createdAt", "id");
+        String search = searchTerm(keyword);
+        String pattern = search.isEmpty() ? "" : "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        Page<ForumPost> result = posts.searchVisible(topicId, tagId, pattern, pageable);
         return PageData.from(result.map(this::postResponse));
     }
 
@@ -166,7 +176,7 @@ public class ForumService {
     @Transactional
     public PostDetailResponse updatePost(UUID actorId, UUID postId, UpdatePostRequest request) {
         User actor = requireActiveUser(actorId);
-        ForumPost post = findPost(postId);
+        ForumPost post = lockPost(postId);
         requireOwner(post.getAuthorId(), actor.getId());
         if (request.title() == null && request.content() == null
                 && request.topicId() == null && request.tagIds() == null) {
@@ -189,7 +199,7 @@ public class ForumService {
     @Transactional
     public void deletePost(UUID actorId, UUID postId) {
         User actor = requireActiveUser(actorId);
-        ForumPost post = findPost(postId);
+        ForumPost post = lockPost(postId);
         requireOwner(post.getAuthorId(), actor.getId());
         post.setDeletedAt(Instant.now());
         posts.saveAndFlush(post);
@@ -198,7 +208,7 @@ public class ForumService {
     @Transactional
     public ReplyResponse createReply(UUID actorId, UUID postId, CreateReplyRequest request) {
         User actor = requireActiveUser(actorId);
-        findPost(postId);
+        lockPost(postId);
         UUID parentId = request.parentId();
         if (parentId != null) {
             replies.lockVisibleRoot(parentId, postId)
@@ -213,7 +223,7 @@ public class ForumService {
     @Transactional
     public ReplyResponse updateReply(UUID actorId, UUID postId, UUID replyId, UpdateReplyRequest request) {
         User actor = requireActiveUser(actorId);
-        findPost(postId);
+        lockPost(postId);
         ForumReply snapshot = replies.findByIdAndPostIdAndDeletedAtIsNull(replyId, postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.FORUM_REPLY_NOT_FOUND));
         ForumReply reply = lockVisibleReply(snapshot, postId);
@@ -225,7 +235,7 @@ public class ForumService {
     @Transactional
     public void deleteReply(UUID actorId, UUID postId, UUID replyId) {
         User actor = requireActiveUser(actorId);
-        findPost(postId);
+        lockPost(postId);
         ForumReply snapshot = replies.findByIdAndPostIdAndDeletedAtIsNull(replyId, postId)
                 .orElseThrow(() -> new BaseException(ErrorCode.FORUM_REPLY_NOT_FOUND));
         ForumReply reply = lockVisibleReply(snapshot, postId);
@@ -247,9 +257,14 @@ public class ForumService {
                 .orElseThrow(() -> new BaseException(ErrorCode.FORUM_POST_NOT_FOUND));
     }
 
+    private ForumPost lockPost(UUID id) {
+        return posts.lockVisiblePost(id)
+                .orElseThrow(() -> new BaseException(ErrorCode.FORUM_POST_NOT_FOUND));
+    }
+
     private User requireActiveUser(UUID id) {
         return users.findById(id)
-                .filter(user -> user.getStatus().name().equals("ACTIVE"))
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new BaseException(ErrorCode.FORUM_ACCESS_DENIED));
     }
 
@@ -275,7 +290,7 @@ public class ForumService {
 
     private PostResponse postResponse(ForumPost post) {
         return mapper.toPostResponse(post, topic(post.getTopicId()), author(post.getAuthorId()),
-                postTags(post.getId()), replies.countByPostIdAndDeletedAtIsNull(post.getId()));
+                postTags(post.getId()), replies.countVisibleReplies(post.getId()));
     }
 
     private PostDetailResponse detail(ForumPost post) {
@@ -296,12 +311,12 @@ public class ForumService {
     }
 
     private ReplyResponse replyResponse(ForumReply reply) {
-        User user = requireActiveUser(reply.getAuthorId());
-        return mapper.toReplyResponse(reply, author(user));
+        return mapper.toReplyResponse(reply, author(reply.getAuthorId()));
     }
 
     private AuthorSummaryResponse author(UUID id) {
-        return author(requireActiveUser(id));
+        return users.findById(id).map(this::author)
+                .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
     }
 
     private AuthorSummaryResponse author(User user) {
@@ -312,6 +327,12 @@ public class ForumService {
         String text = value == null ? "" : value.trim();
         if (text.isBlank() || text.length() > maxLength) throw new BaseException(ErrorCode.FORUM_CONTENT_INVALID);
         return text;
+    }
+
+    private String searchTerm(String value) {
+        String term = value == null ? "" : value.strip();
+        if (term.length() > 120) throw new BaseException(ErrorCode.FORUM_CONTENT_INVALID);
+        return term;
     }
 
     private Pageable pageable(int page, int size, Sort.Direction direction, String... properties) {

@@ -19,7 +19,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -140,12 +139,10 @@ class NotificationServiceTest {
     @DisplayName("markAsRead: người nhận đánh dấu đã đọc thì readAt được set")
     void markAsRead_setsReadAt() {
         Notification n = stored(userId, null);
-        when(notificationRepository.findById(n.getId())).thenReturn(Optional.of(n));
-        when(notificationRepository.save(n)).thenReturn(n);
+        when(notificationRepository.findByIdAndUserId(n.getId(), userId)).thenReturn(Optional.of(n));
 
         NotificationResponse res = notificationService.markAsRead(userId, n.getId());
 
-        verify(notificationRepository).save(n);
         assertNotNull(n.getReadAt());
         assertEquals(0, n.getReadAt().getNano() % 1000, "readAt phải cắt tới micro giây như TIMESTAMPTZ");
         assertEquals(n.getReadAt(), res.getReadAt());
@@ -156,7 +153,7 @@ class NotificationServiceTest {
     void markAsRead_keepsOriginalReadAt() {
         Instant old = Instant.parse("2026-01-01T00:00:00Z");
         Notification n = stored(userId, old);
-        when(notificationRepository.findById(n.getId())).thenReturn(Optional.of(n));
+        when(notificationRepository.findByIdAndUserId(n.getId(), userId)).thenReturn(Optional.of(n));
 
         NotificationResponse res = notificationService.markAsRead(userId, n.getId());
 
@@ -169,10 +166,12 @@ class NotificationServiceTest {
     @DisplayName("markAsRead: người khác đánh dấu thì ném NOTIFICATION_ACCESS_DENIED, readAt vẫn null")
     void markAsRead_otherUserDenied() {
         Notification n = stored(userId, null);
-        when(notificationRepository.findById(n.getId())).thenReturn(Optional.of(n));
+        UUID otherUser = UUID.randomUUID();
+        when(notificationRepository.findByIdAndUserId(n.getId(), otherUser)).thenReturn(Optional.empty());
+        when(notificationRepository.existsById(n.getId())).thenReturn(true);
 
         BaseException ex = assertThrows(BaseException.class,
-                () -> notificationService.markAsRead(UUID.randomUUID(), n.getId()));
+                () -> notificationService.markAsRead(otherUser, n.getId()));
 
         assertEquals(ErrorCode.NOTIFICATION_ACCESS_DENIED, ex.getErrorCode());
         assertNull(n.getReadAt());
@@ -182,7 +181,7 @@ class NotificationServiceTest {
     @DisplayName("markAsRead: không tìm thấy thì ném NOTIFICATION_NOT_FOUND")
     void markAsRead_notFound() {
         UUID id = UUID.randomUUID();
-        when(notificationRepository.findById(id)).thenReturn(Optional.empty());
+        when(notificationRepository.findByIdAndUserId(id, userId)).thenReturn(Optional.empty());
 
         BaseException ex = assertThrows(BaseException.class, () -> notificationService.markAsRead(userId, id));
 

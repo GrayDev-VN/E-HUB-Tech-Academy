@@ -2,18 +2,25 @@
 
 Môi trường này dùng PostgreSQL và MinIO thật trong Docker Compose. Ứng dụng không tự chạy Flyway. SQL schema được chạy thủ công theo thứ tự khi khởi tạo database rỗng.
 
-## 1. Làm mới dữ liệu local test
-
-Chỉ chạy lệnh xóa volume khi chắc chắn Compose đang trỏ tới dữ liệu test local. Lệnh này xóa toàn bộ database và object trong MinIO của project:
+## 1. Khởi động môi trường local
 
 ```powershell
 cd E:\Project\E-HUB
-docker compose down -v
 docker compose up -d
 docker compose ps
 ```
 
 Chờ PostgreSQL healthy và MinIO chạy xong. `minio-init` tạo bucket riêng tư theo `MINIO_BUCKET` trong `.env`.
+
+Nếu chủ động làm lại môi trường test từ đầu, `docker compose down -v` xóa toàn bộ database và object MinIO của project. Chỉ dùng lệnh này với dữ liệu test có thể bỏ. Database đang dùng được nâng cấp theo các file SQL còn thiếu ở mục 2.
+
+Trong MinIO Console, mở bucket `ehub-media` rồi vào `courses/<slug-khóa-học>/<UUID-khóa-học>/`.
+File của khóa nằm trong các thư mục `video/`, `thumbnail/` và `attachments/`.
+Ví dụ, `courses/spring-boot-nhap-mon/<UUID>/video/<UUID-file>.mp4`.
+Admin E-HUB tự tạo đường dẫn và lưu object key vào PostgreSQL. Nếu đổi slug sau khi khóa có ảnh bìa trong cấu trúc này, backend tiếp tục lưu file vào thư mục đã tạo cho khóa.
+Khi cập nhật media, backend tải file mới lên MinIO trước, rồi khóa dòng khóa học trong lúc ghi PostgreSQL. File bị thay chỉ được xóa sau khi giao dịch ghi dữ liệu thành công. Nếu tải file hoặc ghi dữ liệu lỗi, backend thử dọn file mới và ghi log nếu MinIO chưa xóa được.
+
+Phòng học gọi `GET /api/v1/courses/{id}/learning?includePlaybackUrls=false` để lấy danh sách video và tài liệu. Khi chọn video hoặc cần tải lại URL hết hạn, trình phát gọi `GET /api/v1/courses/{id}/video-access?courseVideoId={videoId}`. URL ký có hiệu lực 5 phút. Mỗi lần cấp lại, backend kiểm tra quyền học hiện tại.
 
 ## 2. Tạo schema thủ công
 
@@ -58,6 +65,14 @@ EHUB_FRONTEND_URL=http://localhost:5173
 
 Đăng ký tại `/register` bằng một địa chỉ có thể mở hộp thư. Bấm **Xác nhận email** trong thư. E-HUB xử lý xác thực và đưa bạn thẳng đến `/login`. Để tạo dữ liệu demo và cấp role `ADMIN` cho tài khoản test đầu tiên, làm theo [hướng dẫn seed local](LOCAL_DEMO.md). Script yêu cầu xác nhận database local test, không chạy tự động khi khởi động backend.
 
+Nếu database đã có V18, chạy riêng [V19](../src/main/resources/db/manual/V19__add_pending_email_change.sql) theo cách ở mục 2 rồi khởi động lại backend. V19 thêm thông tin yêu cầu đổi email, giữ dữ liệu tài khoản đang có. Khi đổi email trong hồ sơ, địa chỉ đang dùng vẫn đăng nhập được đến khi người dùng bấm nút xác nhận trong thư gửi tới địa chỉ mới. Khi xác nhận thành công, người dùng đăng nhập lại bằng địa chỉ mới.
+
+### Bình luận trong phòng học
+
+Sau V19, chạy [V20](../src/main/resources/db/manual/V20__track_course_comment_moderator.sql) theo mục 2 trước khi khởi động backend. Cột `course_comments.moderator_id` ghi nhận quản trị viên nếu lần sửa gần nhất do Admin thực hiện trên bài học viên. Tác giả gốc được giữ nguyên.
+
+Admin đang hoạt động có thể bình luận và trả lời mà không cần ghi danh, sửa bài của mình hoặc học viên và chỉ xóa bài của mình. Học viên cần ghi danh còn hiệu lực và chỉ được sửa, xóa bài của mình.
+
 ## 4. Video thật trên MinIO
 
 1. Đăng nhập Admin, mở **Khóa học → Tạo khóa học**. Điền tên khóa, slug (ví dụ `spring-boot-nhap-mon`), danh mục, mô tả và nội dung học.
@@ -80,38 +95,15 @@ Từ đăng nhập, chọn **Quên mật khẩu**, nhập email đã xác thực
 - Bucket hiện trong MinIO Console và object video xuất hiện sau khi upload.
 - Không chạy integration test trên database dùng hàng ngày.
 
-## 6. Database riêng cho integration test
+## 6. Chạy toàn bộ backend test
 
-Các integration test dùng database `ehub_refactor_test`, không dùng database `ehub`. Tạo database test một lần:
-
-```powershell
-$dbUser = docker compose -f ..\docker-compose.yaml exec -T postgres printenv POSTGRES_USER
-docker compose -f ..\docker-compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U $dbUser.Trim() -d postgres -c "CREATE DATABASE ehub_refactor_test"
-```
-
-Tạo schema bằng các SQL thủ công V1–V18, giữ nguyên database `ehub`:
+Khởi động PostgreSQL và MinIO bằng Docker Compose local. Từ thư mục `backend`, truyền đường dẫn tới một video WebM dành cho kiểm thử:
 
 ```powershell
-$dbUser = docker compose -f ..\docker-compose.yaml exec -T postgres printenv POSTGRES_USER
-$files = Get-ChildItem .\src\main\resources\db\manual\V*.sql | Sort-Object { [int]($_.Name -replace '^V(\d+).*$', '$1') }
-foreach ($file in $files) {
-  docker cp $file.FullName "ehub-postgres:/tmp/$($file.Name)"
-  if ($LASTEXITCODE -ne 0) { throw "Không copy được $($file.Name)" }
-  docker compose -f ..\docker-compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U $dbUser.Trim() -d ehub_refactor_test -f "/tmp/$($file.Name)"
-  if ($LASTEXITCODE -ne 0) { throw "SQL lỗi tại $($file.Name)" }
-}
+.\scripts\Test-Local.ps1 -VideoFile 'C:\test-media\sample.webm'
 ```
 
-Trỏ riêng tiến trình test vào DB này rồi chạy Auth và CourseComment integration test:
+Script tạo database `ehub_refactor_test_<id>`, áp dụng toàn bộ SQL thủ công theo thứ tự và chạy Gradle. Các bài kiểm thử media tạo bucket `ehub-media-test-<id>`. Script cấp khóa JWT ngẫu nhiên cho lần chạy, dùng SMTP loopback và tắt PayOS. Database và bucket tạm được dọn sau kiểm thử. Báo cáo Gradle nằm tại `backend/build/reports/tests/test/index.html`.
 
-```powershell
-$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/ehub_refactor_test'
-try {
-  .\gradlew.bat test --tests com.ehub.controller.user.AuthFlowIntegrationTest --tests com.ehub.community.CourseCommentWriteIntegrationTest --tests com.ehub.service.learning.LearningDataIntegrationTest
-} finally {
-  Remove-Item Env:SPRING_DATASOURCE_URL -ErrorAction SilentlyContinue
-}
-```
-
-Không chạy các lớp này nếu chưa xác nhận datasource trỏ tới `ehub_refactor_test`. `LearningDataIntegrationTest` kiểm tra cả SecurityFilterChain, notes và review qua HTTP. Test MinIO `CatalogMediaIntegrationTest` cần thêm `EHUB_MEDIA_TEST_VIDEO` trỏ tới video test và `MINIO_BUCKET` riêng bắt đầu bằng `ehub-media-test-`; test sẽ tạo rồi xóa bucket riêng đó. Không dùng bucket khóa học đang dùng thật.
+Khi chạy test trực tiếp, Spring kiểm tra tên database trước khi tạo kết nối. Các integration test chấp nhận `ehub_refactor_test` hoặc database có hậu tố dành cho test.
 

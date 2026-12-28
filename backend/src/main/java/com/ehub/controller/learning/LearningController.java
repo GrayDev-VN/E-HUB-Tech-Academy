@@ -43,21 +43,22 @@ public class LearningController {
 
     @GetMapping("/courses/{courseId}/learning")
     public ResponseEntity<ApiResponse<CourseLearningResponse>> getCourseLearning(
-            @PathVariable UUID courseId
+            @PathVariable UUID courseId,
+            @RequestParam(defaultValue = "true") boolean includePlaybackUrls
     ) {
         return ResponseEntity.ok(
-                ApiResponse.success(learningService.getCourseLearning(courseId))
+                ApiResponse.success(learningService.getCourseLearning(courseId, includePlaybackUrls))
         );
     }
 
     @GetMapping("/me/courses/{courseId}")
     public ApiResponse<CourseLearningResponse> getMyCourse(@PathVariable UUID courseId) {
-        return ApiResponse.success(learningService.getCourseLearning(courseId));
+        return ApiResponse.success(learningService.getCourseLearning(courseId, true));
     }
 
     @GetMapping("/courses/{courseId}/video-access")
     public ApiResponse<MediaAccessResponse> getVideoAccess(
-            @PathVariable UUID courseId, @RequestParam UUID courseVideoId) {
+            @PathVariable UUID courseId, @RequestParam(required = false) UUID courseVideoId) {
         return ApiResponse.success(learningService.getVideoAccess(courseId, courseVideoId));
     }
 
@@ -86,7 +87,7 @@ public class LearningController {
     @PostMapping("/courses/{courseId}/notes")
     public ApiResponse<NoteResponse> createCourseNote(
             @PathVariable UUID courseId,
-            @RequestParam UUID courseVideoId,
+            @RequestParam(required = false) UUID courseVideoId,
             @Valid @RequestBody NoteRequest request) {
         return ApiResponse.success(privateLearningData.createCourseNote(courseId, courseVideoId, request));
     }

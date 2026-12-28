@@ -2,7 +2,6 @@ package com.ehub.service.notification;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -72,16 +71,11 @@ public class NotificationService {
 
     @Transactional
     public NotificationResponse markAsRead(UUID userId, UUID notificationId) {
-        Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new BaseException(ErrorCode.NOTIFICATION_NOT_FOUND));
-        if (!notification.getUserId().equals(userId)) {
-            throw new BaseException(ErrorCode.NOTIFICATION_ACCESS_DENIED);
-        }
-        // Idempotent: đã đọc thì giữ nguyên readAt cũ.
+        Notification notification = notificationRepository.findByIdAndUserId(notificationId, userId)
+                .orElseThrow(() -> new BaseException(notificationRepository.existsById(notificationId)
+                        ? ErrorCode.NOTIFICATION_ACCESS_DENIED : ErrorCode.NOTIFICATION_NOT_FOUND));
         if (notification.getReadAt() == null) {
             notification.setReadAt(now());
-            // save tường minh để không phụ thuộc dirty checking (class đang readOnly = true).
-            notification = notificationRepository.save(notification);
         }
         return notificationMapper.toResponse(notification);
     }

@@ -1,6 +1,7 @@
 package com.ehub.community;
 
 import com.ehub.dto.community.AuthorSummaryResponse;
+import com.ehub.dto.community.CommentResponse;
 import com.ehub.dto.community.CreateCommentRequest;
 import com.ehub.dto.community.UpdateCommentRequest;
 import com.ehub.entity.community.CourseComment;
@@ -75,7 +76,7 @@ class CommunityContractTest {
     void commentMappingDistinguishesRootFromReplyAndKeepsAuthor() {
         UUID parentId = UUID.randomUUID();
         UUID authorId = UUID.randomUUID();
-        var author = new AuthorSummaryResponse(authorId, "Bao", null);
+        var author = new CommentResponse.Author(authorId, "Bao", null, "LEARNER");
         var comment = CourseComment.builder()
                 .id(UUID.randomUUID())
                 .courseId(UUID.randomUUID())

@@ -2,7 +2,7 @@
 
 Backend tạo payment link VietQR và xác nhận đơn bằng webhook có chữ ký. Return URL chỉ phục vụ hiển thị kết quả; frontend phải đọc lại trạng thái đơn từ API.
 
-Với database đã có V17, áp dụng file `src/main/resources/db/manual/V18__add_payos_checkout_fields.sql` một lần rồi khởi động lại backend. Làm theo cách chạy SQL thủ công trong [hướng dẫn local](REAL_DATA_LOCAL_SETUP.md). Có thể giữ `PAYOS_ENABLED=false` để chạy catalog, giỏ hàng và tạo đơn trước khi có tài khoản PayOS.
+V18 bổ sung schema PayOS. Với database đã có V17, áp dụng V18 và các bản SQL còn thiếu theo thứ tự trước khi khởi động backend. Làm theo cách chạy SQL thủ công trong [hướng dẫn local](REAL_DATA_LOCAL_SETUP.md). Có thể giữ `PAYOS_ENABLED=false` để chạy catalog, giỏ hàng và tạo đơn trước khi có tài khoản PayOS.
 
 ## Biến môi trường
 

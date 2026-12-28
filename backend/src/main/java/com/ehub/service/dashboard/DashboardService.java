@@ -6,9 +6,11 @@ import com.ehub.exception.ErrorCode;
 import com.ehub.repository.dashboard.DashboardRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -20,8 +22,12 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class DashboardService {
+    private static final Duration MAX_PERIOD = Duration.ofDays(366);
+    private static final Instant FIRST_SUPPORTED_DATE = Instant.parse("0001-01-01T00:00:00Z");
+    private static final Instant END_SUPPORTED_DATE = Instant.parse("+10000-01-01T00:00:00Z");
+
     private final DashboardRepository dashboard;
 
     public DashboardResponse get(Instant from, Instant to) {
@@ -30,7 +36,9 @@ public class DashboardService {
         if (start == null && end == null) {
             end = Instant.now();
             start = end.minus(30, ChronoUnit.DAYS);
-        } else if (start == null || end == null || !start.isBefore(end)) {
+        } else if (start == null || end == null || !start.isBefore(end)
+                || start.isBefore(FIRST_SUPPORTED_DATE) || end.isAfter(END_SUPPORTED_DATE)
+                || Duration.between(start, end).compareTo(MAX_PERIOD) > 0) {
             throw new BaseException(ErrorCode.DASHBOARD_PERIOD_INVALID);
         }
 

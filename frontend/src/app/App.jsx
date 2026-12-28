@@ -21,7 +21,14 @@ export default function App() {
       listAll("/categories", { signal: controller.signal }),
     ])
       .then(([courses, categories]) => {
-        if (!controller.signal.aborted) setCatalog({ loading: false, courses, categories, error: "" });
+        if (controller.signal.aborted) return;
+        const slugs = new Map(categories.map(({ id, slug }) => [id, slug]));
+        setCatalog({
+          loading: false,
+          courses: courses.map((course) => ({ ...course, category: slugs.get(course.categoryId) })),
+          categories,
+          error: "",
+        });
       })
       .catch((error) => {
         if (!controller.signal.aborted) setCatalog({ loading: false, courses: [], categories: [], error: error.message });

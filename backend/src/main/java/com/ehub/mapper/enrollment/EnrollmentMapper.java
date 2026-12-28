@@ -6,10 +6,8 @@ import com.ehub.dto.enrollment.MyCourseResponse;
 import com.ehub.entity.enrollment.Enrollment;
 import org.springframework.stereotype.Component;
 
-@lombok.RequiredArgsConstructor
 @Component
 public class EnrollmentMapper {
-    private final com.ehub.service.media.MinioMediaStorageService media;
 
     public EnrollmentResponse toResponse(Enrollment enrollment) {
         return EnrollmentResponse.builder()
@@ -29,7 +27,7 @@ public class EnrollmentMapper {
                 .enrollmentId(enrollment.getId())
                 .courseId(course.getId())
                 .courseTitle(course.getTitle())
-                .thumbnailUrl(media.thumbnailUrl(course.getThumbnailObjectKey()))
+                .thumbnailUrl(course.getCoverUrl())
                 .courseType(course.getType())
                 .coursePrice(course.getPrice())
                 .enrolledAt(enrollment.getEnrolledAt())

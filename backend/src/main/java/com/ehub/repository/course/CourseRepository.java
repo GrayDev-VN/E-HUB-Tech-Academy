@@ -19,7 +19,11 @@ public interface CourseRepository extends JpaRepository<Course, UUID>, JpaSpecif
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Course c where c.id = :id")
-    Optional<Course> findForVideoAppend(@Param("id") UUID id);
+    Optional<Course> lockById(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select c from Course c where c.id = :id")
+    Optional<Course> lockForEnrollment(@Param("id") UUID id);
 
     boolean existsBySlug(String slug);
 

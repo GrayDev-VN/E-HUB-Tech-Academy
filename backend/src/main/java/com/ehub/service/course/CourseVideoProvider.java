@@ -11,4 +11,6 @@ public interface CourseVideoProvider {
     List<CourseVideoInfo> findByCourseId(UUID courseId);
 
     Optional<CourseVideoInfo> findById(UUID courseVideoId);
+
+    Optional<CourseVideoInfo> findFirstInCourse(UUID courseId);
 }

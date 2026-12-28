@@ -17,6 +17,28 @@ try {
     onOpenAuth() {},
     session: { checking: false, token: "", user: null },
   };
+  const { DiscussionView } = await server.ssrLoadModule("/src/components/discussion/DiscussionThread.jsx");
+  function renderComments(role, authorRole, own = false) {
+    const author = { id: own ? "viewer" : "other", role: authorRole, name: "An", initials: "A" };
+    const reply = {
+      id: "reply", scope: "course", targetId: "lesson", author,
+      content: "Câu hỏi", createdAt: "2026-01-01T00:00:00Z", editedByAdmin: !own,
+    };
+    return renderToStaticMarkup(createElement(DiscussionView, {
+      scope: "course", targetId: "lesson", remote: true,
+      workspace: { replies: [reply], currentUser: { id: "viewer", role } },
+    }));
+  }
+  const moderation = renderComments("ADMIN", "LEARNER");
+  assert.match(moderation, /Gửi bình luận/);
+  assert.match(moderation, /Trả lời/);
+  assert.match(moderation, /Sửa bình luận của An/);
+  assert.match(moderation, /Quản trị viên đã chỉnh sửa/);
+  assert.doesNotMatch(moderation, /Xóa bình luận/);
+  assert.doesNotMatch(renderComments("ADMIN", "ADMIN"), /Sửa bình luận|Xóa bình luận/);
+  assert.doesNotMatch(renderComments("LEARNER", "LEARNER"), /Sửa bình luận|Xóa bình luận/);
+  assert.match(renderComments("ADMIN", "ADMIN", true), /Xóa bình luận của bạn/);
+
   const course = getCourses()[0];
   const cases = [
     ["home", "HomePage", { onBrowseCourses() {} }],

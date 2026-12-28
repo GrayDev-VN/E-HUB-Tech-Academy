@@ -9,6 +9,7 @@ import com.ehub.entity.enrollment.EnrollmentStatus;
 import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import com.ehub.repository.enrollment.EnrollmentRepository;
+import com.ehub.service.course.CourseMediaService;
 import com.ehub.service.course.CourseSummaryProvider;
 import com.ehub.service.course.CourseVideoProvider;
 import com.ehub.service.user.CurrentLearnerProvider;
@@ -37,6 +38,7 @@ class LearningServiceTest {
     @Mock private CourseVideoProvider courseVideoProvider;
     @Mock private VideoPlaybackUrlProvider videoPlaybackUrlProvider;
     @Mock private EnrollmentRepository enrollmentRepository;
+    @Mock private CourseMediaService courseMediaService;
     @InjectMocks private LearningService service;
 
     @Test

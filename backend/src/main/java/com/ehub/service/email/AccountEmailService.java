@@ -56,7 +56,7 @@ public class AccountEmailService {
             mail.setText("""
                     Xác nhận email E-HUB rồi đăng nhập: %s
 
-                    Yêu cầu có hiệu lực trong 24 giờ. Chỉ xác nhận nếu bạn vừa đăng ký.
+                    Yêu cầu có hiệu lực trong 24 giờ. Chỉ xác nhận nếu bạn vừa đăng ký hoặc yêu cầu đổi email.
                     """.formatted(link), """
                     <div style="font:16px Arial,sans-serif;color:#182741;line-height:1.6">
                       <h1 style="font-size:24px">Xác nhận email E-HUB</h1>
@@ -64,7 +64,7 @@ public class AccountEmailService {
                       <p><a href="%s" style="display:inline-block;padding:12px 20px;
                           background:#1646a0;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold">
                         Xác nhận email</a></p>
-                      <p>Yêu cầu có hiệu lực trong 24 giờ. Chỉ xác nhận nếu bạn vừa đăng ký.</p>
+                      <p>Yêu cầu có hiệu lực trong 24 giờ. Chỉ xác nhận nếu bạn vừa đăng ký hoặc yêu cầu đổi email.</p>
                     </div>
                     """.formatted(HtmlUtils.htmlEscape(link)));
             sender.send(message);

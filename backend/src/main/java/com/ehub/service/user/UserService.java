@@ -12,6 +12,7 @@ import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import com.ehub.mapper.user.UserMapper;
 import com.ehub.repository.user.UserRepository;
+import com.ehub.repository.user.UserSpecification;
 import com.ehub.security.jwt.JwtService;
 import com.ehub.service.email.AccountEmailService;
 import org.springframework.context.ApplicationEventPublisher;
@@ -68,7 +69,8 @@ public class UserService {
             throw new BaseException(ErrorCode.VALIDATION_FAILED);
         }
         String email = normalize(request.email());
-        User user = users.findByNormalizedEmail(email).flatMap(account -> users.lockProfile(account.getId()))
+        User user = users.findIdByNormalizedEmail(email).flatMap(users::lockProfile)
+                .filter(account -> normalize(account.getEmail()).equals(email))
                 .orElseGet(() -> User.learner(email, passwords.encode(request.password()), request.displayName().strip()));
         Instant now = Instant.now();
         if (user.getId() != null) {
@@ -81,9 +83,7 @@ public class UserService {
                 throw new BaseException(ErrorCode.EMAIL_VERIFICATION_RECENTLY_SENT);
             }
         }
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = newVerificationToken();
         user.requireEmailVerification(verificationHash(token), now.plus(VERIFICATION_LIFETIME));
         try {
             user = users.saveAndFlush(user);
@@ -97,11 +97,37 @@ public class UserService {
 
     @Transactional
     public void verifyEmail(String token) {
-        User user = users.lockByEmailVerificationHash(verificationHash(token))
-                .filter(account -> account.getEmailVerificationExpiresAt().isAfter(Instant.now()))
+        String hash = verificationHash(token);
+        User signup = users.lockByEmailVerificationHash(hash).orElse(null);
+        if (signup != null) {
+            if (signup.getStatus() != UserStatus.ACTIVE
+                    || !signup.getEmailVerificationExpiresAt().isAfter(Instant.now())) {
+                throw new BaseException(ErrorCode.INVALID_EMAIL_VERIFICATION);
+            }
+            signup.verifyEmail();
+            events.publishEvent(new UserRegistered(signup.getId(), signup.getEmail(), signup.getDisplayName()));
+            return;
+        }
+
+        User user = users.lockByPendingEmailVerificationHash(hash)
+                .filter(account -> account.getStatus() == UserStatus.ACTIVE && account.isEmailVerified())
+                .filter(account -> account.getPendingEmailVerificationExpiresAt().isAfter(Instant.now()))
                 .orElseThrow(() -> new BaseException(ErrorCode.INVALID_EMAIL_VERIFICATION));
-        user.verifyEmail();
-        events.publishEvent(new UserRegistered(user.getId(), user.getEmail(), user.getDisplayName()));
+        if (users.findIdByNormalizedEmail(user.getPendingEmail()).isPresent()) {
+            throw new BaseException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+        user.updateCredentials(user.getPendingEmail(), user.getPasswordHash());
+        try {
+            users.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new BaseException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+    }
+
+    private String newVerificationToken() {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private static String verificationHash(String token) {
@@ -113,7 +139,9 @@ public class UserService {
         }
     }
 
-    public LoginResponse login(LoginRequest request) {
+    public record AuthenticatedLogin(LoginResponse response, int tokenVersion) {}
+
+    public AuthenticatedLogin login(LoginRequest request) {
         if (!fitsBcrypt(request.password())) throw new BaseException(ErrorCode.INVALID_CREDENTIALS);
         User user = users.findByNormalizedEmail(normalize(request.email())).orElse(null);
         String hash = user == null ? dummyPasswordHash : user.getPasswordHash();
@@ -121,7 +149,7 @@ public class UserService {
             throw new BaseException(ErrorCode.INVALID_CREDENTIALS);
         }
         if (!user.isEmailVerified()) throw new BaseException(ErrorCode.EMAIL_VERIFICATION_REQUIRED);
-        return tokens.issue(user, mapper.toResponse(user));
+        return new AuthenticatedLogin(tokens.issue(user, mapper.toResponse(user)), user.getTokenVersion());
     }
 
     @Transactional
@@ -139,18 +167,25 @@ public class UserService {
                     || !passwords.matches(currentPassword, user.getPasswordHash())) {
                 throw new BaseException(ErrorCode.CURRENT_PASSWORD_INCORRECT);
             }
-            if (changeEmail && users.findByNormalizedEmail(address).isPresent()) {
+        }
+        Instant now = Instant.now();
+        if (changeEmail) {
+            if (users.findIdByNormalizedEmail(address).isPresent()) {
                 throw new BaseException(ErrorCode.EMAIL_ALREADY_EXISTS);
             }
-            user.updateCredentials(address, newPassword == null ? user.getPasswordHash() : passwords.encode(newPassword));
+            Instant previousExpiry = user.getPendingEmailVerificationExpiresAt();
+            if (previousExpiry != null && previousExpiry.isAfter(now.plus(VERIFICATION_LIFETIME).minusSeconds(60))) {
+                throw new BaseException(ErrorCode.EMAIL_VERIFICATION_RECENTLY_SENT);
+            }
         }
+        if (newPassword != null) user.updateCredentials(user.getEmail(), passwords.encode(newPassword));
         user.rename(name);
         if (fullName != null) user.changeFullName(fullName);
-        try {
+        if (changeEmail) {
+            String token = newVerificationToken();
+            user.requestEmailChange(address, verificationHash(token), now.plus(VERIFICATION_LIFETIME));
             users.flush();
-        } catch (DataIntegrityViolationException exception) {
-            if (changeEmail) throw new BaseException(ErrorCode.EMAIL_ALREADY_EXISTS);
-            throw exception;
+            emailService.sendVerification(address, token);
         }
         return mapper.toResponse(user);
     }
@@ -183,18 +218,20 @@ public class UserService {
 
     public PageData<UserResponse> searchAdminUsers(String keyword, UserRole role, UserStatus status, Pageable pageable) {
         Pageable safe = sanitizeAdminPage(pageable);
-        String query = keyword == null || keyword.isBlank() ? null : keyword.strip();
-        return PageData.from(users.searchUsers(query, role, status, safe).map(mapper::toResponse));
+        return PageData.from(users.findAll(UserSpecification.adminSearch(keyword, role, status), safe)
+                .map(mapper::toResponse));
     }
 
     @Transactional
     public UserResponse updateAdminUserStatus(UUID id, UserStatus status) {
-        User user = users.findById(id)
+        List<User> activeAdmins = status != UserStatus.ACTIVE
+                && users.findRoleById(id).orElse(null) == UserRole.ADMIN
+                ? users.lockActiveAdmins() : List.of();
+        User user = users.lockProfile(id)
                 .orElseThrow(() -> new BaseException(ErrorCode.USER_NOT_FOUND));
         if (user.getRole() == UserRole.ADMIN && user.getStatus() == UserStatus.ACTIVE
-                && status != UserStatus.ACTIVE) {
-            List<User> activeAdmins = users.lockActiveAdmins();
-            if (activeAdmins.size() <= 1) throw new BaseException(ErrorCode.LAST_ACTIVE_ADMIN);
+                && status != UserStatus.ACTIVE && activeAdmins.stream().noneMatch(admin -> !admin.getId().equals(id))) {
+            throw new BaseException(ErrorCode.LAST_ACTIVE_ADMIN);
         }
         user.changeStatus(status);
         users.flush();

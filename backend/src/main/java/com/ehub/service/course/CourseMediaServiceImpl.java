@@ -55,19 +55,15 @@ public class CourseMediaServiceImpl implements CourseMediaService {
     @Override
     public CourseVideoResponse appendVideo(UUID courseId, MultipartFile file) {
         String extension = mediaFileValidator.validateVideo(file);
-        ensureCourseExists(courseId);
-        String objectKey = newObjectKey(courseId, "video", extension);
+        String objectKey = CourseMediaKeys.newKey(findCourse(courseId), "video", extension);
         String name = originalName(file, "video" + extension);
         String title = name.substring(0, name.length() - extension.length()).strip();
         if (title.isBlank()) title = "Video";
         String videoTitle = title.codePoints().limit(255)
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
                 .toString();
-        mediaStorageService.upload(objectKey, file);
-
-        return saveOrCompensate(objectKey, () -> {
-            Course course = courseRepository.findForVideoAppend(courseId)
-                    .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
+        return uploadAndSave(objectKey, file, () -> {
+            Course course = lockCourse(courseId);
             int position = courseVideoRepository.findTopByCourseIdOrderByPositionDesc(courseId)
                     .map(video -> video.getPosition() + 1)
                     .orElse(MAIN_VIDEO_POSITION);
@@ -88,11 +84,9 @@ public class CourseMediaServiceImpl implements CourseMediaService {
     @Override
     public MediaUploadResponse replaceVideo(UUID courseId, MultipartFile file) {
         String extension = mediaFileValidator.validateVideo(file);              // 400 INVALID_VIDEO_FILE
-        ensureCourseExists(courseId);                                            // 404
-        String newKey = newObjectKey(courseId, "video", extension);
-        mediaStorageService.upload(newKey, file);                                // 502 nếu MinIO lỗi
-
-        String oldKey = saveOrCompensate(newKey, () -> {
+        String newKey = CourseMediaKeys.newKey(findCourse(courseId), "video", extension);
+        String oldKey = uploadAndSave(newKey, file, () -> {
+            lockCourse(courseId);
             CourseVideo video = courseVideoRepository
                     .findByCourseIdAndPosition(courseId, MAIN_VIDEO_POSITION)
                     .orElseThrow(() -> new BaseException(ErrorCode.COURSE_VIDEO_NOT_FOUND));
@@ -115,12 +109,9 @@ public class CourseMediaServiceImpl implements CourseMediaService {
     @Override
     public MediaUploadResponse replaceThumbnail(UUID courseId, MultipartFile file) {
         String extension = mediaFileValidator.validateImage(file);              // 400 INVALID_IMAGE_FILE
-        ensureCourseExists(courseId);
-        String newKey = newObjectKey(courseId, "thumbnail", extension);
-        mediaStorageService.upload(newKey, file);
-
-        String oldKey = saveOrCompensate(newKey, () -> {
-            Course course = findCourse(courseId);
+        String newKey = CourseMediaKeys.newKey(findCourse(courseId), "thumbnail", extension);
+        String oldKey = uploadAndSave(newKey, file, () -> {
+            Course course = lockCourse(courseId);
             String previousKey = course.getThumbnailObjectKey();                 // Có thể null (chưa có ảnh)
             course.setThumbnailObjectKey(newKey);
             courseRepository.flush();
@@ -136,15 +127,21 @@ public class CourseMediaServiceImpl implements CourseMediaService {
 
     // ===================== THÊM PDF =====================
     @Override
+    @Transactional(readOnly = true)
+    public List<AttachmentResponse> listAttachments(UUID courseId) {
+        ensureCourseExists(courseId);
+        return courseAttachmentRepository.findByCourseIdOrderByCreatedAtAscIdAsc(courseId).stream()
+                .map(courseMapper::toAttachmentResponse)
+                .toList();
+    }
+
+    @Override
     public AttachmentResponse addAttachment(UUID courseId, MultipartFile file) {
         String extension = mediaFileValidator.validatePdf(file);                // 400 INVALID_ATTACHMENT_FILE
-        ensureCourseExists(courseId);
-        String newKey = newObjectKey(courseId, "attachments", extension);
-        mediaStorageService.upload(newKey, file);
-
-        return saveOrCompensate(newKey, () -> {
+        String newKey = CourseMediaKeys.newKey(findCourse(courseId), "attachments", extension);
+        return uploadAndSave(newKey, file, () -> {
             CourseAttachment attachment = CourseAttachment.builder()
-                    .course(courseRepository.getReferenceById(courseId))         // Chỉ cần FK, không SELECT
+                    .course(lockCourse(courseId))
                     .objectKey(newKey)
                     .originalName(originalName(file, "attachment.pdf"))
                     .contentType(file.getContentType())
@@ -158,6 +155,8 @@ public class CourseMediaServiceImpl implements CourseMediaService {
     @Transactional
     @Override
     public void deleteAttachment(UUID courseId, UUID attachmentId) {
+        courseRepository.lockById(courseId)
+                .orElseThrow(() -> new BaseException(ErrorCode.ATTACHMENT_NOT_FOUND));
         CourseAttachment attachment = courseAttachmentRepository
                 .findByIdAndCourseId(attachmentId, courseId)                     // Sai course cũng coi là không có
                 .orElseThrow(() -> new BaseException(ErrorCode.ATTACHMENT_NOT_FOUND)); // 404
@@ -172,9 +171,10 @@ public class CourseMediaServiceImpl implements CourseMediaService {
     }
 
     // ===================== HÀM PHỤ =====================
-    // Chạy đoạn ghi DB trong transaction; lỗi bất kỳ → xóa bù file mới vừa upload rồi ném lại lỗi.
-    private <T> T saveOrCompensate(String newKey, Supplier<T> dbWork) {
+    // Upload bên ngoài transaction để không giữ khóa khi truyền file.
+    private <T> T uploadAndSave(String newKey, MultipartFile file, Supplier<T> dbWork) {
         try {
+            mediaStorageService.upload(newKey, file);
             return transactionTemplate.execute(status -> dbWork.get());
         } catch (RuntimeException e) {
             mediaStorageService.deleteQuietly(newKey);
@@ -193,8 +193,9 @@ public class CourseMediaServiceImpl implements CourseMediaService {
                 .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
     }
 
-    private String newObjectKey(UUID courseId, String folder, String extension) {
-        return "courses/" + courseId + "/" + folder + "/" + UUID.randomUUID() + extension; // Không dùng tên file người dùng
+    private Course lockCourse(UUID courseId) {
+        return courseRepository.lockById(courseId)
+                .orElseThrow(() -> new BaseException(ErrorCode.COURSE_NOT_FOUND));
     }
 
     private String originalName(MultipartFile file, String fallback) {

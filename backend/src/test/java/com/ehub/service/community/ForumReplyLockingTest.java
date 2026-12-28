@@ -52,7 +52,7 @@ class ForumReplyLockingTest {
         ForumReply root = reply(rootId, postId, null, actorId);
         ForumReply nested = reply(replyId, postId, rootId, actorId);
         when(users.findById(actorId)).thenReturn(Optional.of(actor));
-        when(posts.findByIdAndDeletedAtIsNull(postId)).thenReturn(Optional.of(ForumPost.builder().id(postId).build()));
+        when(posts.lockVisiblePost(postId)).thenReturn(Optional.of(ForumPost.builder().id(postId).build()));
         when(replies.findByIdAndPostIdAndDeletedAtIsNull(replyId, postId)).thenReturn(Optional.of(nested));
         when(replies.lockVisibleRoot(rootId, postId)).thenReturn(Optional.of(root));
         when(replies.lockNotDeleted(replyId, postId)).thenReturn(Optional.of(nested));
@@ -61,7 +61,8 @@ class ForumReplyLockingTest {
         service.updateReply(actorId, postId, replyId, new UpdateReplyRequest("Updated reply"));
 
         assertEquals("Updated reply", nested.getContent());
-        InOrder order = inOrder(replies);
+        InOrder order = inOrder(posts, replies);
+        order.verify(posts).lockVisiblePost(postId);
         order.verify(replies).findByIdAndPostIdAndDeletedAtIsNull(replyId, postId);
         order.verify(replies).lockVisibleRoot(rootId, postId);
         order.verify(replies).lockNotDeleted(replyId, postId);
@@ -77,7 +78,7 @@ class ForumReplyLockingTest {
         User actor = learner(actorId);
         ForumReply nested = reply(replyId, postId, rootId, actorId);
         when(users.findById(actorId)).thenReturn(Optional.of(actor));
-        when(posts.findByIdAndDeletedAtIsNull(postId)).thenReturn(Optional.of(ForumPost.builder().id(postId).build()));
+        when(posts.lockVisiblePost(postId)).thenReturn(Optional.of(ForumPost.builder().id(postId).build()));
         when(replies.findByIdAndPostIdAndDeletedAtIsNull(replyId, postId)).thenReturn(Optional.of(nested));
         when(replies.lockVisibleRoot(rootId, postId)).thenReturn(Optional.empty());
 

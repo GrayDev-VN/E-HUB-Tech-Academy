@@ -39,10 +39,11 @@ public class RefreshTokenService {
     private long refreshTokenDays;
 
     @Transactional
-    public String issueFor(java.util.UUID userId) {
+    public String issueFor(java.util.UUID userId, int authenticatedVersion) {
         User user = users.lockProfile(userId)
                 .filter(account -> account.getStatus() == UserStatus.ACTIVE)
                 .filter(User::isEmailVerified)
+                .filter(account -> account.getTokenVersion() == authenticatedVersion)
                 .orElseThrow(() -> new BaseException(ErrorCode.AUTH_REQUIRED));
         String rawToken = newRawToken();
         refreshTokens.save(new RefreshToken(user.getId(), hash(rawToken), user.getTokenVersion(),

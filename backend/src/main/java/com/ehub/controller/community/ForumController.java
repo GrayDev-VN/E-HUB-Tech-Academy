@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,13 +37,18 @@ public class ForumController {
     private final ForumService forum;
 
     @GetMapping("/topics")
-    public ApiResponse<List<TopicResponse>> topics() {
-        return ApiResponse.success(forum.topics());
+    public ApiResponse<PageData<TopicResponse>> topics(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.success(forum.topics(page, size));
     }
 
     @GetMapping("/tags")
-    public ApiResponse<List<TagResponse>> tags() {
-        return ApiResponse.success(forum.tags());
+    public ApiResponse<PageData<TagResponse>> tags(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.success(forum.tags(q, page, size));
     }
 
     @GetMapping("/posts")
@@ -52,9 +56,10 @@ public class ForumController {
             @RequestParam(required = false) UUID topicId,
             @RequestParam(required = false) UUID tagId,
             @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "newest") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.success(forum.listPosts(topicId, tagId, q, page, size));
+        return ApiResponse.success(forum.listPosts(topicId, tagId, q, sort, page, size));
     }
 
     @GetMapping("/posts/{postId}")

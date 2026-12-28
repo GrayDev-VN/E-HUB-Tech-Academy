@@ -1,4 +1,5 @@
-import { SearchX } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, SearchX } from "lucide-react";
 import CourseCard from "@/components/course/CourseCard.jsx";
 
 export default function FeaturedCourses({
@@ -14,6 +15,9 @@ export default function FeaturedCourses({
   onPriceChange,
   onCategoryChange,
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const filtered = Boolean(query || category !== "all" || priceType !== "all");
+  const visible = expanded || filtered ? courses : courses.slice(0, 6);
   return (
     <section
       className="home-courses home-container"
@@ -22,11 +26,11 @@ export default function FeaturedCourses({
     >
       <div className="home-section-intro" data-reveal="">
         <div>
-          <span className="home-eyebrow">CHƯƠNG TRÌNH ĐÀO TẠO TIÊU BIỂU</span>
-          <h2 id="courses-heading">Khóa học chuyên sâu, kiến thức thực tế.</h2>
+          <span className="home-eyebrow">THƯ VIỆN KHÓA HỌC</span>
+          <h2 id="courses-heading">Chọn khóa học tiếp theo</h2>
         </div>
         <button className="home-text-button" type="button" onClick={onBrowse}>
-          Xem tất cả khóa học
+          Xem tất cả khóa học <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>
       <div className="home-courses-toolbar">
@@ -52,7 +56,7 @@ export default function FeaturedCourses({
           </label>
         </div>
       </div>
-      {(query || category !== "all" || priceType !== "all") && (
+      {filtered && (
         <p className="home-search-summary" role="status">
           {courses.length} khóa học phù hợp{query ? ` với “${query}”` : ""}.
         </p>
@@ -62,11 +66,22 @@ export default function FeaturedCourses({
       ) : loading ? (
         <p role="status">Đang tải khóa học…</p>
       ) : courses.length ? (
-        <div className="home-course-grid">
-          {courses.map((course, index) => (
-            <CourseCard revealIndex={index} key={course.id} course={course} />
-          ))}
-        </div>
+        <>
+          <div className="home-course-grid">
+            {visible.map((course, index) => (
+              <CourseCard revealIndex={index} key={course.id} course={course} />
+            ))}
+          </div>
+          {visible.length < courses.length && (
+            <button
+              type="button"
+              className="home-button home-button-secondary home-load-more"
+              onClick={() => setExpanded(true)}
+            >
+              Xem thêm {courses.length - visible.length} khóa học
+            </button>
+          )}
+        </>
       ) : (
         <div className="home-courses-empty" role="status">
           <SearchX size={32} aria-hidden="true" />

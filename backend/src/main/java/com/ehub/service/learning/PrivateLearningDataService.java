@@ -76,7 +76,9 @@ public class PrivateLearningDataService {
     public NoteResponse createCourseNote(UUID courseId, UUID courseVideoId, NoteRequest request) {
         LearnerContext learner = requireLearner();
         requireCourseAccess(learner, courseId);
-        var video = courseVideoProvider.findById(courseVideoId)
+        var candidate = courseVideoId == null ? courseVideoProvider.findFirstInCourse(courseId)
+                : courseVideoProvider.findById(courseVideoId);
+        var video = candidate
                 .filter(item -> item.courseId().equals(courseId))
                 .orElseThrow(() -> new BaseException(ErrorCode.COURSE_VIDEO_NOT_FOUND));
         Note note = Note.builder().userId(learner.getUserId()).courseVideoId(video.id())
@@ -117,7 +119,7 @@ public class PrivateLearningDataService {
 
     @Transactional(readOnly = true)
     public MediaAccessResponse getAttachmentAccess(UUID courseId, UUID attachmentId) {
-        LearnerContext learner = requireLearner();
+        LearnerContext learner = requireMediaViewer();
         requireCourseAccess(learner, courseId);
         CourseAttachment attachment = attachmentRepository.findByIdAndCourseId(attachmentId, courseId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ATTACHMENT_NOT_FOUND));
@@ -183,7 +185,7 @@ public class PrivateLearningDataService {
     @Transactional
     public CourseReviewResponse saveReview(UUID courseId, CourseReviewRequest request) {
         LearnerContext learner = requireLearner();
-        requireCourseAccess(learner, courseId);
+        lockReviewEnrollment(learner, courseId);
         CourseReview review = reviewRepository.findByUserIdAndCourseId(learner.getUserId(), courseId)
                 .orElseGet(() -> CourseReview.builder().userId(learner.getUserId()).courseId(courseId).build());
         review.setRating(request.rating());
@@ -194,12 +196,20 @@ public class PrivateLearningDataService {
     @Transactional
     public void deleteReview(UUID courseId) {
         LearnerContext learner = requireLearner();
-        requireCourseAccess(learner, courseId);
+        lockReviewEnrollment(learner, courseId);
         reviewRepository.findByUserIdAndCourseId(learner.getUserId(), courseId)
                 .ifPresent(reviewRepository::delete);
     }
 
     private LearnerContext requireLearner() {
+        LearnerContext learner = requireMediaViewer();
+        if (!"LEARNER".equals(learner.getRole())) {
+            throw new BaseException(ErrorCode.LEARNER_ACCESS_DENIED);
+        }
+        return learner;
+    }
+
+    private LearnerContext requireMediaViewer() {
         LearnerContext learner = currentLearnerProvider.getCurrentLearner();
         if (learner == null || learner.getUserId() == null
                 || (!"LEARNER".equals(learner.getRole()) && !"ADMIN".equals(learner.getRole()))
@@ -210,13 +220,25 @@ public class PrivateLearningDataService {
     }
 
     private void requireCourseAccess(LearnerContext learner, UUID courseId) {
-        if (courseSummaryProvider.findById(courseId).isEmpty()) {
-            throw new BaseException(ErrorCode.COURSE_NOT_FOUND);
-        }
+        requireCourse(courseId);
         if ("ADMIN".equals(learner.getRole())) return;
         enrollmentRepository.findByUserIdAndCourseId(learner.getUserId(), courseId)
                 .filter(item -> item.getStatus() == EnrollmentStatus.ACTIVE)
                 .orElseThrow(() -> new BaseException(ErrorCode.LEARNING_ACCESS_DENIED));
+    }
+
+    private void lockReviewEnrollment(LearnerContext learner, UUID courseId) {
+        requireCourse(courseId);
+        // Lock the existing enrollment even when the first review does not exist yet.
+        enrollmentRepository.lockByUserIdAndCourseId(learner.getUserId(), courseId)
+                .filter(item -> item.getStatus() == EnrollmentStatus.ACTIVE)
+                .orElseThrow(() -> new BaseException(ErrorCode.LEARNING_ACCESS_DENIED));
+    }
+
+    private void requireCourse(UUID courseId) {
+        if (courseSummaryProvider.findById(courseId).isEmpty()) {
+            throw new BaseException(ErrorCode.COURSE_NOT_FOUND);
+        }
     }
 
     private Pageable notePage(int page, int size) {

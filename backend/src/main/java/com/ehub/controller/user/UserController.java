@@ -52,8 +52,9 @@ public class UserController {
 
     @PostMapping("/auth/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
-        LoginResponse response = users.login(request);
-        String refreshToken = refreshTokens.issueFor(response.user().id());
+        UserService.AuthenticatedLogin login = users.login(request);
+        LoginResponse response = login.response();
+        String refreshToken = refreshTokens.issueFor(response.user().id(), login.tokenVersion());
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.SET_COOKIE, refreshCookie(refreshToken).toString())
                 .body(ApiResponse.success(response));

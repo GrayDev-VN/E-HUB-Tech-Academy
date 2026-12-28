@@ -110,14 +110,13 @@ function Overview({ user, token }) {
   );
 }
 
-function PersonalInfo({ session, onOpenAuth }) {
+function PersonalInfo({ session }) {
   const { user, updateProfile, uploadAvatar } = session;
   const formId = useId();
   const picker = useRef(null);
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [emailChangedDone, setEmailChangedDone] = useState(false);
 
   const [name, setName] = useState(user.displayName);
   const [fullName, setFullName] = useState(user.fullName || "");
@@ -132,9 +131,7 @@ function PersonalInfo({ session, onOpenAuth }) {
   const currentEmail = (user.email || "").trim().toLowerCase();
   const changeEmail = address !== currentEmail;
   const unchanged =
-    !changeEmail &&
-    name.trim() === user.displayName &&
-    fullName.trim() === (user.fullName || "");
+    !changeEmail && name.trim() === user.displayName && fullName.trim() === (user.fullName || "");
   const blankName = !name.trim();
   const blankEmail = !address;
   const missingPasswordForEmail = changeEmail && !confirmPassword;
@@ -177,43 +174,22 @@ function PersonalInfo({ session, onOpenAuth }) {
         ...(changeEmail ? { currentPassword: confirmPassword } : {}),
       };
       const saved = await updateProfile(payload, false);
-      if (changeEmail) {
-        setEmailChangedDone(true);
-        return;
-      }
       setName(saved.displayName);
       setFullName(saved.fullName || "");
       setEmail(saved.email);
       setConfirmPassword("");
       setEditing(false);
-      setMessage("Đã cập nhật thông tin cá nhân.");
+      setShowConfirmPassword(false);
+      setMessage(
+        changeEmail
+          ? `Đã gửi thư xác nhận tới ${address}. Bạn vẫn dùng email hiện tại cho đến khi xác nhận địa chỉ mới.`
+          : "Đã cập nhật thông tin cá nhân.",
+      );
     } catch (failure) {
       setError(failure.message);
     } finally {
       setSaving(false);
     }
-  }
-
-  if (emailChangedDone) {
-    return (
-      <div className="account-form">
-        <h2>Đã đổi địa chỉ email</h2>
-        <p className="account-relogin-note">
-          Email đăng nhập của bạn đã được cập nhật thành <strong>{address}</strong>. Vì lý do bảo
-          mật, vui lòng đăng nhập lại bằng email mới.
-        </p>
-        <button
-          type="button"
-          className="ehub-btn-primary"
-          onClick={() => {
-            session.clear?.();
-            onOpenAuth("login");
-          }}
-        >
-          Đăng nhập lại
-        </button>
-      </div>
-    );
   }
 
   return (
@@ -344,7 +320,11 @@ function PersonalInfo({ session, onOpenAuth }) {
                   </p>
                   <label htmlFor={`${formId}-current-password`}>Mật khẩu hiện tại</label>
                   <div className="account-password-input">
-                    <LockKeyhole className="account-password-lead-icon" size={16} aria-hidden="true" />
+                    <LockKeyhole
+                      className="account-password-lead-icon"
+                      size={16}
+                      aria-hidden="true"
+                    />
                     <input
                       id={`${formId}-current-password`}
                       type={showConfirmPassword ? "text" : "password"}
@@ -394,7 +374,9 @@ function PersonalInfo({ session, onOpenAuth }) {
           <div>
             <dt>Trạng thái tài khoản</dt>
             <dd>
-              <span className={`profile-status-badge${user.status === "ACTIVE" ? " is-active" : ""}`}>
+              <span
+                className={`profile-status-badge${user.status === "ACTIVE" ? " is-active" : ""}`}
+              >
                 {user.status === "ACTIVE" ? "Đang hoạt động" : "Đã khóa"}
               </span>
             </dd>
@@ -421,7 +403,12 @@ function PersonalInfo({ session, onOpenAuth }) {
             >
               {saving ? "Đang lưu…" : "Lưu thay đổi"}
             </button>
-            <button type="button" className="ehub-btn-secondary" disabled={saving} onClick={resetForm}>
+            <button
+              type="button"
+              className="ehub-btn-secondary"
+              disabled={saving}
+              onClick={resetForm}
+            >
               Hủy
             </button>
           </div>
@@ -441,7 +428,6 @@ function PersonalInfo({ session, onOpenAuth }) {
           </div>
         )}
       </form>
-
     </div>
   );
 }
@@ -461,7 +447,7 @@ export default function ProfilePage({ session, onOpenAuth, navigate }) {
         {user ? (
           <div className="account-columns">
             <section className="account-content" aria-label="Thông tin cá nhân">
-              <PersonalInfo session={session} onOpenAuth={onOpenAuth} />
+              <PersonalInfo session={session} />
             </section>
             <section className="account-content" aria-label="Tổng quan học tập">
               {user.role === "LEARNER" ? (
@@ -502,4 +488,3 @@ export default function ProfilePage({ session, onOpenAuth, navigate }) {
     </div>
   );
 }
-

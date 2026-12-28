@@ -1,4 +1,5 @@
 import "./CourseCard.css";
+import CoursePreview from "./CoursePreview.jsx";
 import { BookOpen } from "lucide-react";
 import { courseDetailUrl } from "@/lib/routes.js";
 import CourseArtwork from "./CourseArtwork.jsx";
@@ -16,12 +17,18 @@ export default function CourseCard({ course, revealIndex = 0, catalog = false })
         <a className="catalog-design-link" href={courseDetailUrl(course.id)}>
           <CourseCover course={course} />
           <div className="catalog-design-card-info">
-            <span className="catalog-design-badge" data-type={course.type}>{badge}</span>
+            <p>
+              <BookOpen size={14} aria-hidden="true" />
+              {categoryLabel}
+            </p>
             <h3>{course.title}</h3>
-            <p>{categoryLabel}</p>
-            <strong>{course.type === "FREE" ? "0 ₫" : formatCoursePrice(course.price)}</strong>
+            <span className="catalog-summary">{course.description}</span>
           </div>
         </a>
+        <div className="catalog-design-card-bottom">
+          <strong data-type={course.type}>{formatCoursePrice(course.price)}</strong>
+          <CoursePreview course={course} />
+        </div>
       </article>
     );
   }
@@ -33,15 +40,31 @@ export default function CourseCard({ course, revealIndex = 0, catalog = false })
         <span className="home-course-badge">{badge}</span>
       </div>
       <div className="home-course-body">
-        <p className="home-course-meta"><BookOpen size={14} aria-hidden="true" />{categoryLabel}</p>
-        <h3><a className="home-course-title" href={courseDetailUrl(course.id)}>{course.title}</a></h3>
+        <p className="home-course-meta">
+          <BookOpen size={14} aria-hidden="true" />
+          {categoryLabel}
+        </p>
+        <h3>
+          <a className="home-course-title" href={courseDetailUrl(course.id)}>
+            {course.title}
+          </a>
+        </h3>
         <p className="home-course-description">{course.description}</p>
         <div className="home-course-bottom">
           <div>
-            {course.originalPrice > course.price && <del>{formatCoursePrice(course.originalPrice)}</del>}
+            {course.originalPrice > course.price && (
+              <del>{formatCoursePrice(course.originalPrice)}</del>
+            )}
             <strong>{formatCoursePrice(course.price)}</strong>
           </div>
-          <a className="home-button home-button-secondary" aria-label={`Xem chi tiết ${course.title}`} href={courseDetailUrl(course.id)}>Chi tiết</a>
+          <CoursePreview course={course} />
+          <a
+            className="home-button home-button-secondary"
+            aria-label={`Xem chi tiết ${course.title}`}
+            href={courseDetailUrl(course.id)}
+          >
+            Chi tiết
+          </a>
         </div>
       </div>
     </article>

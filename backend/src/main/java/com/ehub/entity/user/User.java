@@ -57,6 +57,20 @@ public class User {
 
     private Instant emailVerificationExpiresAt;
 
+    @Column(length = 320)
+    private String pendingEmail;
+
+    @Column(length = 64)
+    private String pendingEmailVerificationHash;
+
+    private Instant pendingEmailVerificationExpiresAt;
+
+    public void requestEmailChange(String address, String tokenHash, Instant expiresAt) {
+        pendingEmail = address;
+        pendingEmailVerificationHash = tokenHash;
+        pendingEmailVerificationExpiresAt = expiresAt;
+    }
+
     public void requireEmailVerification(String tokenHash, Instant expiresAt) {
         emailVerified = false;
         emailVerificationHash = tokenHash;
@@ -81,6 +95,13 @@ public class User {
         email = address;
         passwordHash = encodedPassword;
         tokenVersion++;
+        clearPendingEmail();
+    }
+
+    private void clearPendingEmail() {
+        pendingEmail = null;
+        pendingEmailVerificationHash = null;
+        pendingEmailVerificationExpiresAt = null;
     }
 
     public void rename(String name) {
@@ -91,6 +112,7 @@ public class User {
         if (status != nextStatus) {
             status = nextStatus;
             tokenVersion++;
+            clearPendingEmail();
         }
     }
 

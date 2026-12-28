@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,12 +23,12 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 
-public class Course {
+public class Course implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Builder.Default
     @Setter(AccessLevel.NONE)       // Khong cho doi Id
-    private UUID id;
+    private UUID id = UUID.randomUUID();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false) // LAZY chi load Category khi that su can
     @JoinColumn(name = "category_id", nullable = false)  // Cot khoa ngoai trong bang courses
@@ -64,4 +65,9 @@ public class Course {
     @Column(name = "updated_at", nullable = false)
     @Setter(AccessLevel.NONE)
     private Instant updatedAt;
+
+    @Override
+    public boolean isNew() {
+        return createdAt == null;
+    }
 }

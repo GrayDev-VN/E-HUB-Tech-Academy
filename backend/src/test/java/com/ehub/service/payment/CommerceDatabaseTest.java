@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @SpringBootTest
 @Transactional
@@ -22,7 +21,6 @@ class CommerceDatabaseTest {
 
     @Test
     void repeatedCallbackPaysOnceAndGrantsBothCourses() {
-        assumeTrue("ehub_refactor_test".equals(jdbc.queryForObject("select current_database()", String.class)));
         UUID suffix = UUID.randomUUID();
         UUID buyer = jdbc.queryForObject("""
                 insert into users(email,password_hash,display_name,role,status)

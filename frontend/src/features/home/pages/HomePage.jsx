@@ -78,8 +78,11 @@ export default function HomePage({ onOpenAuth, onBrowseCourses, catalog = {}, se
         onSearch={scrollToCourses}
       />
       <main id="home-content" tabIndex={-1}>
-        <HomeHero onOpenRegister={session?.user ? onBrowseCourses : () => onOpenAuth("register")} />
-        <LearningPillars onOpenAuth={onOpenAuth} />
+        <HomeHero
+          catalog={catalog}
+          signedIn={Boolean(session?.user)}
+          onOpenRegister={() => onOpenAuth("register")}
+        />
         <FeaturedCourses
           onBrowse={onBrowseCourses}
           courses={courses}
@@ -93,7 +96,10 @@ export default function HomePage({ onOpenAuth, onBrowseCourses, catalog = {}, se
           onCategoryChange={setCategory}
           onPriceChange={setPriceType}
         />
-        <LearningFinder onApply={applyFinder} />
+        <LearningPillars onStart={session?.user ? onBrowseCourses : () => onOpenAuth("register")} />
+        {catalog.categories?.length > 0 && (
+          <LearningFinder onApply={applyFinder} categories={catalog.categories} />
+        )}
       </main>
       <Footer
         onChooseCategory={(nextCategory) =>

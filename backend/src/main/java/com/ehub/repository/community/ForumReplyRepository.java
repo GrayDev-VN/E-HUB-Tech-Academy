@@ -13,7 +13,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ForumReplyRepository extends JpaRepository<ForumReply, UUID> {
-    long countByPostIdAndDeletedAtIsNull(UUID postId);
+    @Query("""
+            select count(r) from ForumReply r
+            where r.postId = :postId and r.deletedAt is null
+              and (r.parentId is null or exists (
+                    select root.id from ForumReply root
+                    where root.id = r.parentId and root.postId = r.postId
+                      and root.parentId is null and root.deletedAt is null
+              ))
+            """)
+    long countVisibleReplies(@Param("postId") UUID postId);
 
     Page<ForumReply> findByPostIdAndParentIdIsNullAndDeletedAtIsNull(UUID postId, Pageable pageable);
 

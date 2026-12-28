@@ -18,13 +18,19 @@ function CourseCommentField({ label, value, onChange, error, textareaRef }) {
         aria-label={label}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        placeholder={label === "Viết bình luận" ? "Viết bình luận (1–2000 ký tự)…" : label}
+        placeholder={
+          label === "Viết bình luận" ? "Đặt câu hỏi hoặc chia sẻ điều bạn vừa học…" : label
+        }
         rows={3}
         maxLength={2000}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {error && <p className="workspace-error" id={errorId} role="alert">{error}</p>}
+      {error && (
+        <p className="workspace-error" id={errorId} role="alert">
+          {error}
+        </p>
+      )}
     </>
   );
 }
@@ -32,9 +38,24 @@ function CourseCommentField({ label, value, onChange, error, textareaRef }) {
 export default function DiscussionThread({ workspace, scope, targetId, onOpenAuth, session }) {
   const isCourse = scope === "course";
   const remote = isCourse && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId);
-  const realForum = scope === "forum";
   const api = useCourseComments(targetId, remote, session);
-  workspace = remote ? api : workspace;
+  return (
+    <DiscussionView
+      key={targetId}
+      workspace={remote ? api : workspace}
+      remote={remote}
+      scope={scope}
+      targetId={targetId}
+      onOpenAuth={onOpenAuth}
+    />
+  );
+}
+
+export function DiscussionView({ workspace, remote, scope, targetId, onOpenAuth }) {
+  const isCourse = scope === "course";
+  const realForum = scope === "forum";
+  const loading = remote && workspace.loading;
+  const loadError = remote && workspace.error;
   const maxLength = isCourse ? 2000 : 5000;
   const replies = workspace.replies.filter((r) => r.scope === scope && r.targetId === targetId);
   const [parent, setParent] = useState(null);
@@ -93,22 +114,34 @@ export default function DiscussionThread({ workspace, scope, targetId, onOpenAut
     setFeedback(`Đã cập nhật ${noun}.`);
   }
   function renderReply(reply, nested = false) {
+    const own = Boolean(workspace.currentUser) && reply.author.id === workspace.currentUser.id;
+    const moderate =
+      remote && workspace.currentUser?.role === "ADMIN" && reply.author.role === "LEARNER";
     return (
       <article key={reply.id} className={`workspace-reply${nested ? " is-nested" : ""}`}>
         <div className="workspace-author">
           <span aria-hidden="true">{reply.author.initials}</span>
           <div>
             <strong>{reply.author.name}</strong>
+            {remote && reply.author.role === "ADMIN" && (
+              <span className="comment-staff">Quản trị viên</span>
+            )}
             <small>
               {timeLabel(reply.createdAt)}
-              {reply.updatedAt ? " · đã chỉnh sửa" : ""}
+              {reply.editedByAdmin
+                ? " · Quản trị viên đã chỉnh sửa"
+                : reply.updatedAt && reply.updatedAt !== reply.createdAt
+                  ? " · đã chỉnh sửa"
+                  : ""}
             </small>
           </div>
-          {reply.author.id === workspace.currentUser?.id && (
+          {(own || moderate) && (
             <div className="workspace-inline-actions">
               <button
                 type="button"
-                aria-label={`Sửa ${noun} của bạn`}
+                aria-label={
+                  own ? "Sửa " + noun + " của bạn" : "Sửa bình luận của " + reply.author.name
+                }
                 onClick={() => {
                   setEditing(reply.id);
                   setEditContent(reply.content);
@@ -117,18 +150,26 @@ export default function DiscussionThread({ workspace, scope, targetId, onOpenAut
               >
                 <Pencil size={14} />
               </button>
-              <button
-                type="button"
-                aria-label={`Xóa ${noun} của bạn`}
-                onClick={() => setDeleting(reply.id)}
-              >
-                <Trash2 size={14} />
-              </button>
+              {own && (
+                <button
+                  type="button"
+                  aria-label={`Xóa ${noun} của bạn`}
+                  onClick={() => setDeleting(reply.id)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           )}
         </div>
         {editing === reply.id ? (
           <form onSubmit={(e) => edit(e, reply.id)}>
+            {moderate && (
+              <p className="course-comment-muted">
+                Sau khi lưu, bình luận của {reply.author.name} sẽ có nhãn “Quản trị viên đã chỉnh
+                sửa”.
+              </p>
+            )}
             <Field
               label={`Sửa ${noun}`}
               value={editContent}
@@ -157,82 +198,126 @@ export default function DiscussionThread({ workspace, scope, targetId, onOpenAut
         ) : (
           <SafeMarkdown content={reply.content} />
         )}
-        {canWrite && <button
-          className="home-text-button workspace-reply-action"
-          type="button"
-          onClick={() => {
-            setParent(replies.find((r) => r.id === reply.parentId) || reply);
-            requestAnimationFrame(() => editor.current?.focus());
-          }}
-        >
-          {!isCourse && <Reply size={14} aria-hidden="true" />}
-          Trả lời
-        </button>}
+        {canWrite && (
+          <button
+            className="home-text-button workspace-reply-action"
+            type="button"
+            onClick={() => {
+              setParent(replies.find((r) => r.id === reply.parentId) || reply);
+              requestAnimationFrame(() => editor.current?.focus());
+            }}
+          >
+            <Reply size={14} aria-hidden="true" />
+            Trả lời
+          </button>
+        )}
         {!nested && replies.filter((r) => r.parentId === reply.id).map((r) => renderReply(r, true))}
       </article>
     );
   }
   const currentName = workspace.currentUser?.displayName || workspace.currentUser?.name || "";
-  const initials = currentName.trim().split(/\s+/).slice(-2).map((word) => word[0]).join("") || "?";
-  const composer = remote && session?.user?.role === "ADMIN" ? (
-    <p className="course-comment-muted">Chỉ học viên đã ghi danh mới có thể viết bình luận.</p>
-  ) : !canWrite ? (
+  const initials =
+    currentName
+      .trim()
+      .split(/\s+/)
+      .slice(-2)
+      .map((word) => word[0])
+      .join("") || "?";
+  const composer = !canWrite ? (
     <section className="workspace-panel workspace-reply-form">
       <h3>Tham gia thảo luận</h3>
       <p>Đăng nhập để gửi {noun}.</p>
-      <button className="home-button home-button-primary" type="button" onClick={() => onOpenAuth?.("login")}>Đăng nhập</button>
+      <button
+        className="home-button home-button-primary"
+        type="button"
+        onClick={() => onOpenAuth?.("login")}
+      >
+        Đăng nhập
+      </button>
     </section>
-  ) : !api.loading && !api.error && (
-    <form className="workspace-panel workspace-reply-form" onSubmit={submit} aria-busy={sending}>
-      {isCourse && <span className="course-comment-avatar" aria-hidden="true">{initials}</span>}
-      <div className={isCourse ? "course-comment-compose-body" : undefined}>
-        {!isCourse && <h3>Đóng góp câu trả lời hoặc thảo luận</h3>}
-        {parent && (
-          <div className="workspace-reply-target">
-            Đang trả lời {parent.author.name}
-            <button type="button" onClick={() => setParent(null)} aria-label="Hủy trả lời người này">
-              <X size={15} />
+  ) : (
+    !loading &&
+    !loadError && (
+      <form className="workspace-panel workspace-reply-form" onSubmit={submit} aria-busy={sending}>
+        {isCourse && (
+          <span className="course-comment-avatar" aria-hidden="true">
+            {initials}
+          </span>
+        )}
+        <div className={isCourse ? "course-comment-compose-body" : undefined}>
+          {!isCourse && <h3>Đóng góp câu trả lời hoặc thảo luận</h3>}
+          {parent && (
+            <div className="workspace-reply-target">
+              Đang trả lời {parent.author.name}
+              <button
+                type="button"
+                onClick={() => setParent(null)}
+                aria-label="Hủy trả lời người này"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
+          <Field
+            key={parent?.id || "root"}
+            textareaRef={editor}
+            value={content}
+            onChange={(value) => {
+              setContent(value);
+              setError("");
+            }}
+            error={error}
+            label={isCourse ? "Viết bình luận" : "Nội dung phản hồi"}
+            maxLength={maxLength}
+            minRows={6}
+          />
+          <div className="workspace-form-actions">
+            <span>
+              {isCourse
+                ? `${content.trim().length}/${maxLength}`
+                : "Phản hồi sẽ được lưu vào diễn đàn."}
+            </span>
+            <button
+              className="home-button home-button-primary"
+              type="submit"
+              disabled={sending || (isCourse && !content.trim())}
+            >
+              <Send size={15} aria-hidden="true" />
+              {sending ? "Đang gửi…" : `Gửi ${noun}`}
             </button>
           </div>
-        )}
-        <Field
-          key={parent?.id || "root"}
-          textareaRef={editor}
-          value={content}
-          onChange={(value) => { setContent(value); setError(""); }}
-          error={error}
-          label={isCourse ? "Viết bình luận" : "Nội dung phản hồi"}
-          maxLength={maxLength}
-          minRows={6}
-        />
-        <div className="workspace-form-actions">
-          <span>{isCourse ? `${content.trim().length}/${maxLength}` : "Phản hồi sẽ được lưu vào diễn đàn."}</span>
-          <button className="home-button home-button-primary" type="submit" disabled={sending || (isCourse && !content.trim())}>
-            {!isCourse && <Send size={15} aria-hidden="true" />}
-            {sending ? "Đang gửi…" : `Gửi ${noun}`}
-          </button>
+          <p role="status" className="workspace-feedback">
+            {feedback}
+          </p>
         </div>
-        <p role="status" className="workspace-feedback">{feedback}</p>
-      </div>
-    </form>
+      </form>
+    )
   );
   return (
-    <section className={`workspace-thread${isCourse ? " workspace-thread--course" : ""}`}
-      aria-label={isCourse ? "Bình luận khóa học" : "Phản hồi và thảo luận"}>
+    <section
+      className={`workspace-thread${isCourse ? " workspace-thread--course" : ""}`}
+      aria-label={isCourse ? "Bình luận khóa học" : "Phản hồi và thảo luận"}
+    >
       <div className="workspace-section-heading">
-        {isCourse ? <h2>Bình luận</h2> : <h2>
-          <MessageCircle size={21} />
-          Trao đổi &amp; phản hồi <span>{replies.length}</span>
-        </h2>}
+        {isCourse ? (
+          <h2>Bình luận {!loading && !loadError && <span>{replies.length}</span>}</h2>
+        ) : (
+          <h2>
+            <MessageCircle size={21} />
+            Trao đổi &amp; phản hồi <span>{replies.length}</span>
+          </h2>
+        )}
         {!isCourse && <small>Diễn đàn E-HUB</small>}
       </div>
       {isCourse && composer}
-      {api.loading ? <p role="status">Đang tải bình luận…</p> : api.error ? (
-        <p role="alert">{api.error}</p>
+      {loading ? (
+        <p role="status">Đang tải bình luận…</p>
+      ) : loadError ? (
+        <p role="alert">{loadError}</p>
       ) : roots.length ? (
         roots.slice(safePage * 5, safePage * 5 + 5).map((r) => renderReply(r))
       ) : isCourse ? (
-        <p className="course-comment-muted">Chưa có bình luận nào.</p>
+        <p className="course-comment-muted">Chưa có bình luận nào. Hãy bắt đầu cuộc thảo luận!</p>
       ) : (
         <div className="workspace-empty">
           <MessageCircle size={28} />
@@ -285,6 +370,3 @@ export default function DiscussionThread({ workspace, scope, targetId, onOpenAut
     </section>
   );
 }
-
-
-

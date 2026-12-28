@@ -9,6 +9,8 @@ npm ci
 npm run dev
 ```
 
+Nếu npm run dev báo frontend đã chạy, mở URL được in ra để dùng server hiện tại. Muốn khởi động lại, nhấn Ctrl+C trong terminal đang chạy Vite rồi chạy lại lệnh. Không thêm --bypass-lock vì có thể tạo nhiều dev server cho cùng dự án.
+
 Trên Windows PowerShell, dùng `npm.cmd` nếu execution policy chặn `npm.ps1`.
 
 ```sh

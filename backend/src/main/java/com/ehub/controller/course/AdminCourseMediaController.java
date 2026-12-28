@@ -57,6 +57,11 @@ public class AdminCourseMediaController {
         return ResponseEntity.ok(ApiResponse.success(courseMediaService.replaceThumbnail(id, file)));
     }
 
+    @GetMapping("/attachments")
+    public ApiResponse<List<AttachmentResponse>> listAttachments(@PathVariable UUID id) {
+        return ApiResponse.success(courseMediaService.listAttachments(id));
+    }
+
     @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<AttachmentResponse>> addAttachment(
             @PathVariable UUID id,

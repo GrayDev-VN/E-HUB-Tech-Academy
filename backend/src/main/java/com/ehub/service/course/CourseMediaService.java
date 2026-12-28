@@ -18,6 +18,8 @@ public interface CourseMediaService {   // Thay video chính, đặt ảnh bìa,
 
     MediaUploadResponse replaceThumbnail(UUID courseId, MultipartFile file);
 
+    List<AttachmentResponse> listAttachments(UUID courseId);
+
     AttachmentResponse addAttachment(UUID courseId, MultipartFile file);
 
     void deleteAttachment(UUID courseId, UUID attachmentId);

@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -80,6 +81,20 @@ class RefreshTokenServiceTest {
         BaseException error = assertThrows(BaseException.class, () -> service.rotate("not-valid"));
 
         assertEquals(ErrorCode.AUTH_REQUIRED, error.getErrorCode());
+    }
+
+    @Test
+    void cannotIssueRefreshTokenWhenCredentialsChangedAfterAuthentication() {
+        UUID userId = UUID.randomUUID();
+        User user = User.learner("old@example.invalid", "hash", "Learner");
+        user.verifyEmail();
+        user.updateCredentials("new@example.invalid", "hash");
+        when(users.lockProfile(userId)).thenReturn(Optional.of(user));
+
+        BaseException error = assertThrows(BaseException.class, () -> service.issueFor(userId, 0));
+
+        assertEquals(ErrorCode.AUTH_REQUIRED, error.getErrorCode());
+        verifyNoInteractions(refreshTokens);
     }
 
     private static String hash(String token) throws Exception {
