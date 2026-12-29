@@ -3,13 +3,14 @@ package com.ehub.service.email;
 import com.ehub.dto.support.SupportRequestInput;
 import com.ehub.entity.support.SupportTopic;
 import com.ehub.service.settings.AppSettingsService;
-import com.ehub.service.support.SupportRequestSubmitted;
+import com.ehub.exception.BaseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,7 +28,7 @@ class AccountEmailServiceTest {
         var request = new SupportRequestInput(
                 "Learner", "learner@example.com", SupportTopic.ACCOUNT, "Please help");
 
-        service.sendSupport(new SupportRequestSubmitted(request));
+        service.sendSupport(request);
 
         var message = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(sender).send(message.capture());
@@ -36,7 +37,7 @@ class AccountEmailServiceTest {
     }
 
     @Test
-    void missingSupportAddressDoesNotCallMailSenderOrThrow() {
+    void missingSupportAddressReportsFailureToDeliveryService() {
         ObjectProvider<JavaMailSender> senders = mock();
         JavaMailSender sender = mock();
         when(senders.getIfAvailable()).thenReturn(sender);
@@ -45,7 +46,7 @@ class AccountEmailServiceTest {
         var request = new SupportRequestInput(
                 "Learner", "learner@example.com", SupportTopic.ACCOUNT, "Please help");
 
-        service.sendSupport(new SupportRequestSubmitted(request));
+        assertThrows(BaseException.class, () -> service.sendSupport(request));
 
         verify(sender, never()).send(any(SimpleMailMessage.class));
     }

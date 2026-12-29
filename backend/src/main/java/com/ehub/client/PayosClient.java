@@ -6,6 +6,9 @@ import com.ehub.exception.ErrorCode;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;
+import java.net.URI;
+import java.time.Duration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -21,14 +24,20 @@ import java.util.TreeMap;
 @Component
 public class PayosClient {
     private final PayosProperties properties;
-    private final RestClient http = RestClient.builder().baseUrl("https://api-merchant.payos.vn").build();
+    private final RestClient http;
 
     public PayosClient(PayosProperties properties) {
         this.properties = properties;
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(4));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        this.http = RestClient.builder().requestFactory(factory).baseUrl("https://api-merchant.payos.vn").build();
     }
 
     public JsonNode createPayment(long orderCode, int amount, UUID orderId) {
         requireConfigured();
+        validateUrl(properties.returnUrl(), "/payment/return");
+        validateUrl(properties.cancelUrl(), "/payment/cancel");
         String description = "EHB" + String.format("%06d", orderCode % 1_000_000);
         String returnUrl = UriComponentsBuilder.fromUriString(properties.returnUrl()).queryParam("orderId", orderId).build().toUriString();
         String cancelUrl = UriComponentsBuilder.fromUriString(properties.cancelUrl()).queryParam("orderId", orderId).build().toUriString();
@@ -44,6 +53,49 @@ public class PayosClient {
         JsonNode response = parseResponse(responseBody);
         if (response == null || !"00".equals(response.path("code").asText()) || response.path("data").isMissingNode())
             throw new IllegalStateException("PayOS did not create a payment link");
+        JsonNode data = response.path("data");
+        if (data.path("orderCode").asLong(-1) != orderCode || data.path("amount").asLong(-1) != amount
+                || !"VND".equals(data.path("currency").asText())) {
+            throw new BaseException(ErrorCode.PAYMENT_CHECK_REQUIRED);
+        }
+        return response.path("data");
+    }
+
+    private void validateUrl(String value, String path) {
+        try {
+            URI uri = URI.create(value);
+            boolean local = "localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost());
+            if (uri.getHost() != null && uri.getUserInfo() == null && uri.getFragment() == null
+                    && uri.getQuery() == null && path.equals(uri.getPath())
+                    && ("https".equals(uri.getScheme()) || (local && "http".equals(uri.getScheme())))) return;
+        } catch (IllegalArgumentException | NullPointerException ignored) {
+            // Invalid environment value. Do not expose it in errors.
+        }
+        throw new BaseException(ErrorCode.PAYMENT_CONFIGURATION_INVALID);
+    }
+
+    public JsonNode getPayment(String link) {
+        requireConfigured();
+        return lookup("/v2/payment-requests/{link}", link);
+    }
+
+    public JsonNode getPayout(String reference) {
+        requirePayoutConfigured();
+        JsonNode list = lookup("/v1/payouts?referenceId={reference}",reference).path("payouts");
+        if (!list.isArray() || list.size()!=1 || !reference.equals(list.get(0).path("referenceId").asText())) {
+            throw new BaseException(ErrorCode.PAYMENT_CHECK_REQUIRED);
+        }
+        return list.get(0);
+    }
+
+    private JsonNode lookup(String path, String id) {
+        String body = http.get().uri(path,id)
+                .header("x-client-id",properties.clientId()).header("x-api-key",properties.apiKey())
+                .retrieve().body(String.class);
+        JsonNode response = parseResponse(body);
+        if (response == null || !"00".equals(response.path("code").asText()) || !response.path("data").isObject()) {
+            throw new BaseException(ErrorCode.PAYMENT_CHECK_REQUIRED);
+        }
         return response.path("data");
     }
 
@@ -92,15 +144,36 @@ public class PayosClient {
     }
 
     public boolean verifyPayoutWebhook(JsonNode root) {
-        if(properties.payoutChecksumKey()==null||properties.payoutChecksumKey().isBlank()) return false;
+        if(!properties.enabled()||properties.payoutChecksumKey()==null||properties.payoutChecksumKey().isBlank()) return false;
         String signature=root.path("signature").asText("");
         JsonNode data=root.path("data");
         if(signature.isBlank()||!data.isObject()) return false;
         Map<String,Object> fields=new TreeMap<>();
-        data.fields().forEachRemaining(e->fields.put(e.getKey(),e.getValue().isNull()?"":e.getValue().asText()));
+        data.fields().forEachRemaining(e->fields.put(e.getKey(), canonicalValue(e.getValue())));
         StringBuilder canonical=new StringBuilder();
         fields.forEach((key,value)->{if(!canonical.isEmpty())canonical.append('&');canonical.append(key).append('=').append(java.net.URLEncoder.encode(String.valueOf(value),StandardCharsets.UTF_8).replace("+","%20"));});
         return MessageDigest.isEqual(signature.toLowerCase().getBytes(StandardCharsets.UTF_8),hmac(properties.payoutChecksumKey(),canonical.toString()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String canonicalValue(JsonNode value) {
+        if (value.isNull()) return "";
+        if (!value.isContainerNode()) return value.asText();
+        return sorted(value).toString();
+    }
+
+    private JsonNode sorted(JsonNode value) {
+        var nodes = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance;
+        if (value.isArray()) {
+            var array = nodes.arrayNode();
+            value.forEach(item -> array.add(sorted(item)));
+            return array;
+        }
+        if (!value.isObject()) return value;
+        var object = nodes.objectNode();
+        var keys = new java.util.TreeSet<String>();
+        value.fieldNames().forEachRemaining(keys::add);
+        keys.forEach(key -> object.set(key, sorted(value.get(key))));
+        return object;
     }
 
     private String payoutSigning(Map<String,Object> body) {

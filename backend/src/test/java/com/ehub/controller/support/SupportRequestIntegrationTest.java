@@ -16,6 +16,9 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.MailAuthenticationException;
+import com.ehub.service.support.SupportEmailService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,11 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,6 +46,7 @@ class SupportRequestIntegrationTest {
     private AccountEmailService emails;
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private SupportEmailService delivery;
     @Autowired private WebApplicationContext context;
     @Autowired private JwtEncoder jwtEncoder;
     @Autowired @Qualifier("springSecurityFilterChain") private jakarta.servlet.Filter securityFilterChain;
@@ -58,6 +67,82 @@ class SupportRequestIntegrationTest {
                         + "VALUES (?, ?, ?, ?, 'ADMIN', 'ACTIVE', TRUE)",
                 adminId, senderEmail, "not-a-login-hash", "Support test admin");
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
+    }
+
+    @Test
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    void committedRequestSurvivesSmtpFailuresAndRetriesOnlyWhenDue() throws Exception {
+        try {
+            doThrow(new MailSendException("temporary")).doThrow(new MailSendException("temporary"))
+                    .doThrow(new MailSendException("temporary")).doNothing().when(emails).sendSupport(any());
+            UUID id = submitCommitted();
+            assertDelivery(id, "RETRYING", 1);
+            delivery.processDueEmails();
+            verify(emails, times(1)).sendSupport(any());
+            makeDue(id);
+            delivery.processDueEmails();
+            assertDelivery(id, "RETRYING", 2);
+            makeDue(id);
+            delivery.processDueEmails();
+            assertDelivery(id, "FAILED", 3);
+            delivery.processDueEmails();
+            verify(emails, times(3)).sendSupport(any());
+
+            String url = "/api/v1/admin/support-requests/" + id + "/resend?expectedAttempts=3";
+            mvc.perform(post(url)).andExpect(status().isUnauthorized());
+            mvc.perform(post(url).header(HttpHeaders.AUTHORIZATION, adminToken()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.result.emailStatus").value("ACCEPTED"))
+                    .andExpect(jsonPath("$.result.emailAttempts").value(4));
+            mvc.perform(post(url).header(HttpHeaders.AUTHORIZATION, adminToken()))
+                    .andExpect(status().isConflict());
+            assertDelivery(id, "ACCEPTED", 4);
+            verify(emails, times(4)).sendSupport(any());
+        } finally {
+            cleanUp();
+        }
+    }
+
+    @Test
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    void invalidCredentialsRequireManualActionAndAnInterruptedSendIsNeverReplayed() throws Exception {
+        try {
+            doThrow(new MailAuthenticationException("rejected")).when(emails).sendSupport(any());
+            UUID id = submitCommitted();
+            assertDelivery(id, "FAILED", 1);
+            jdbc.update("update support_requests set email_status='SENDING', "
+                    + "email_last_attempt_at=now()-interval '6 minutes' where id=?", id);
+            delivery.processDueEmails();
+            assertDelivery(id, "UNKNOWN", 1);
+            verify(emails, times(1)).sendSupport(any());
+        } finally {
+            cleanUp();
+        }
+    }
+
+    private UUID submitCommitted() throws Exception {
+        mvc.perform(post("/api/v1/support-requests").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name":"Learner","email":"%s","topic":"ACCOUNT","message":"Please help"}
+                        """.formatted(senderEmail)))
+                .andExpect(status().isCreated());
+        return jdbc.queryForObject("select id from support_requests where email=?", UUID.class, senderEmail);
+    }
+
+    private void makeDue(UUID id) {
+        jdbc.update("update support_requests set email_next_attempt_at=now()-interval '1 second' where id=?", id);
+    }
+
+    private void assertDelivery(UUID id, String status, int attempts) {
+        var row = jdbc.queryForMap("select * from support_requests where id=?", id);
+        assertEquals(status, row.get("email_status"));
+        assertEquals(attempts, row.get("email_attempts"));
+        assertEquals("RETRYING".equals(status), row.get("email_next_attempt_at") != null);
+    }
+
+    private void cleanUp() {
+        jdbc.update("delete from support_requests where email=?", senderEmail);
+        jdbc.update("delete from users where id=?", adminId);
     }
 
     @Test

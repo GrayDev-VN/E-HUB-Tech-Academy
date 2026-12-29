@@ -11,6 +11,10 @@ public record PageData<T> (
         long totalElements,
         int totalPages
 ) {
+    public static <T> PageData<T> of(List<T> items, int page, int size, long total) {
+        return new PageData<>(items, page, size, total, (int) Math.ceil((double) total / size));
+    }
+
     public static <T> PageData<T>  from(Page<T> page) {
         return new PageData<>(
                 page.getContent(),

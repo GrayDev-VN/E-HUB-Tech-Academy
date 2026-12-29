@@ -3,7 +3,7 @@ package com.ehub.service.media;
 import com.ehub.config.MinioProperties;
 import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
-import com.ehub.service.media.MediaStorageService;
+import com.ehub.config.PlaybackClient;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
@@ -21,13 +21,14 @@ import java.util.concurrent.TimeUnit;
 public class MinioMediaStorageService implements MediaStorageService {
 
     private final MinioClient minioClient;
+    private final PlaybackClient playback;
     private final MinioProperties minioProperties;
 
     @Override
     public String thumbnailUrl(String key) {
         if (key == null || key.isBlank()) return null;
         try {
-            return minioClient.getPresignedObjectUrl(io.minio.GetPresignedObjectUrlArgs.builder()
+            return playback.client().getPresignedObjectUrl(io.minio.GetPresignedObjectUrlArgs.builder()
                     .method(io.minio.http.Method.GET).bucket(minioProperties.bucket())
                     .object(key).expiry(3600).build());
         } catch (Exception exception) {
@@ -42,7 +43,7 @@ public class MinioMediaStorageService implements MediaStorageService {
             throw new BaseException(ErrorCode.MEDIA_PLAYBACK_UNAVAILABLE);
         }
         try {
-            return minioClient.getPresignedObjectUrl(io.minio.GetPresignedObjectUrlArgs.builder()
+            return playback.client().getPresignedObjectUrl(io.minio.GetPresignedObjectUrlArgs.builder()
                     .method(io.minio.http.Method.GET)
                     .bucket(minioProperties.bucket())
                     .object(objectKey)

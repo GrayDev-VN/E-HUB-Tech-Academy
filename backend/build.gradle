@@ -41,4 +41,6 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Tests advance the support queue explicitly, without background jobs racing their assertions.
+    systemProperty 'app.mail.support-retry-cron', '-'
 }

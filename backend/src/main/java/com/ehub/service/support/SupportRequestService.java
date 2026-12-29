@@ -31,7 +31,7 @@ public class SupportRequestService {
     public SupportRequestResponse submit(SupportRequestInput input) {
         SupportRequest request = requests.saveAndFlush(new SupportRequest(
                 input.name(), input.email(), input.topic(), input.message()));
-        events.publishEvent(new SupportRequestSubmitted(input));
+        events.publishEvent(new SupportRequestSubmitted(request.getId()));
         return mapper.toResponse(request);
     }
 

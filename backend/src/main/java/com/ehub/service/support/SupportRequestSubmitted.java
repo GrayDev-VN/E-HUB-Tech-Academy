@@ -1,5 +1,5 @@
 package com.ehub.service.support;
 
-import com.ehub.dto.support.SupportRequestInput;
+import java.util.UUID;
 
-public record SupportRequestSubmitted(SupportRequestInput request) {}
+public record SupportRequestSubmitted(UUID requestId) {}

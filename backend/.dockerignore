@@ -1,0 +1,14 @@
+*
+!gradlew
+!gradle/
+!gradle/wrapper/
+!gradle/wrapper/**
+!build.gradle
+!settings.gradle
+!src/
+!src/main/
+!src/main/**
+src/test/
+**/.env*
+**/*.pem
+**/*.key

@@ -18,9 +18,21 @@ import "../styles/Overview.css";
 
 const liveSections = ["categories", "courses", "media"];
 
+function dashboardPath(days) {
+  // The API groups by UTC day and excludes the end of the requested period.
+  const to = new Date();
+  to.setUTCHours(24, 0, 0, 0);
+  const from = new Date(to);
+  from.setUTCDate(from.getUTCDate() - days);
+  const range = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+  return "/admin/dashboard?" + range;
+}
+
 export default function AdminPage({ section = "dashboard", id, navigate, session }) {
   const { token, user, logout } = session;
+  const [pages, setPages] = useState({orders:0, transactions:0, refunds:0, exceptions:0});
   const [snapshot, setSnapshot] = useState(null);
+  const [days, setDays] = useState(30);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   const [createdCourse, setCreatedCourse] = useState(null);
@@ -36,7 +48,7 @@ export default function AdminPage({ section = "dashboard", id, navigate, session
         listAll("/admin/courses", options),
       ]).then(([categories, courses]) => ({ categories, courses }));
     } else if (section === "dashboard") {
-      load = request("/admin/dashboard", options);
+      load = request(dashboardPath(days), options);
     } else if (section === "users") {
       load = listAll("/admin/users", options);
     } else if (section === "notifications") {
@@ -50,11 +62,12 @@ export default function AdminPage({ section = "dashboard", id, navigate, session
       );
     } else if (section === "orders") {
       load = Promise.all([
-        request("/admin/orders", options),
-        request("/admin/transactions", options),
-      ]).then(([orders, transactions]) => ({ orders, transactions }));
+        request("/admin/orders?page="+pages.orders, options),
+        request("/admin/transactions?page="+pages.transactions, options),
+        request("/admin/payment-exceptions?page="+pages.exceptions, options),
+      ]).then(([orders, transactions, exceptions]) => ({ orders, transactions, exceptions }));
     } else if (section === "refunds") {
-      load = request("/admin/refunds", options);
+      load = request("/admin/refunds?page="+pages.refunds, options);
     } else if (section === "settings") {
       load = request("/admin/settings", options);
     }
@@ -62,13 +75,13 @@ export default function AdminPage({ section = "dashboard", id, navigate, session
     load
       .then((data) => {
         if (!controller.signal.aborted)
-          setSnapshot({ token, section, data, unavailable: data?.unavailable });
+          setSnapshot({ token, section, days, data, unavailable: data?.unavailable });
       })
       .catch((error) => {
         if (!controller.signal.aborted) setSnapshot({ token, section, error: error.message });
       });
     return () => controller.abort();
-  }, [token, revision, section]);
+  }, [token, revision, section, days, pages]);
 
   const current = snapshot?.token === token && snapshot?.section === section ? snapshot : null;
   const api = (path, options) => request(path, { ...options, token });
@@ -93,7 +106,14 @@ export default function AdminPage({ section = "dashboard", id, navigate, session
   } else if (!current || (!current.data && !current.unavailable)) {
     content = <p role="status">Đang tải dữ liệu quản trị…</p>;
   } else if (section === "dashboard") {
-    content = <AdminDashboard data={current.data} />;
+    content = (
+      <AdminDashboard
+        data={current.data}
+        days={days}
+        onDaysChange={setDays}
+        pending={current.days !== days}
+      />
+    );
   } else if (section === "users") {
     content = (
       <AdminUsers data={current.data} refresh={refresh} notify={setMessage} token={token} id={id} />
@@ -107,7 +127,7 @@ export default function AdminPage({ section = "dashboard", id, navigate, session
   } else if (section === "settings") {
     content = <AdminSettings {...props} />;
   } else if (section === "orders" || section === "refunds") {
-    content = <AdminCommerce key={section} section={section} {...props} />;
+    content = <AdminCommerce setPage={(key,value)=>setPages(current=>({...current,[key]:value}))} key={section} section={section} {...props} />;
   } else if (current.unavailable) {
     content = (
       <section className="admin-panel">

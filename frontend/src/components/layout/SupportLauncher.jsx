@@ -47,7 +47,7 @@ function SupportForm({ user, onClose }) {
       <h2 tabIndex={-1}>Liên hệ &amp; hỗ trợ</h2>
       {sent ? (
         <>
-          <p role="status">Đã gửi yêu cầu. E-HUB sẽ phản hồi qua email bạn cung cấp.</p>
+          <p role="status">E-HUB đã tiếp nhận yêu cầu của bạn. Bạn không cần gửi lại.</p>
           <button type="button" className="login-button" onClick={onClose}>Đóng</button>
         </>
       ) : (

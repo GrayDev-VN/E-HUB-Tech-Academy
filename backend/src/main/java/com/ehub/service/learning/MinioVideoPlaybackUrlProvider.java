@@ -5,7 +5,7 @@ import com.ehub.dto.course.CourseVideoInfo;
 import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import io.minio.GetPresignedObjectUrlArgs;
-import io.minio.MinioClient;
+import com.ehub.config.PlaybackClient;
 import io.minio.http.Method;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,13 +18,13 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Slf4j
 public class MinioVideoPlaybackUrlProvider implements VideoPlaybackUrlProvider {
-    private final MinioClient minio;
+    private final PlaybackClient playback;
     private final MinioProperties properties;
 
     @Override
     public Optional<String> getPlaybackUrl(CourseVideoInfo video) {
         try {
-            return Optional.of(minio.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            return Optional.of(playback.client().getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
                     .bucket(properties.bucket())
                     .object(video.objectKey())

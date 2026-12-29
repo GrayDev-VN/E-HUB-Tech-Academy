@@ -4,6 +4,7 @@ import com.ehub.dto.support.SupportRequestInput;
 import com.ehub.dto.support.SupportRequestResponse;
 import com.ehub.entity.support.SupportRequest;
 import com.ehub.entity.support.SupportTopic;
+import com.ehub.entity.support.SupportEmailStatus;
 import com.ehub.mapper.support.SupportRequestMapper;
 import com.ehub.repository.support.SupportRequestRepository;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,10 +36,11 @@ class SupportRequestServiceTest {
         UUID id = UUID.randomUUID();
         SupportRequestInput input = new SupportRequestInput(
                 "Learner", "learner@example.com", SupportTopic.ACCOUNT, "Please help");
-        SupportRequest saved = new SupportRequest(
-                input.name(), input.email(), input.topic(), input.message());
+        SupportRequest saved = mock(SupportRequest.class);
+        when(saved.getId()).thenReturn(id);
         SupportRequestResponse expected = new SupportRequestResponse(
-                id, input.name(), input.email(), input.topic(), input.message(), Instant.now(), null);
+                id, input.name(), input.email(), input.topic(), input.message(), Instant.now(), null,
+                SupportEmailStatus.PENDING, 0, null, Instant.now());
         when(requests.saveAndFlush(any(SupportRequest.class))).thenReturn(saved);
         when(mapper.toResponse(saved)).thenReturn(expected);
 
@@ -48,6 +51,6 @@ class SupportRequestServiceTest {
         var order = inOrder(requests, events);
         order.verify(requests).saveAndFlush(any(SupportRequest.class));
         order.verify(events).publishEvent(event.capture());
-        assertEquals(input, event.getValue().request());
+        assertEquals(id, event.getValue().requestId());
     }
 }

@@ -42,6 +42,11 @@ export default function AppRouter({ route, course, location, navigate, onOpenAut
   const workspace = useForumWorkspace(baseWorkspace, session);
   const props = { workspace, catalog, session, onNavigate: navigate, onOpenAuth };
   let page;
+  if (import.meta.env?.PROD && (route.name === "payment-confirmation" ||
+      (["checkout","learn","course-detail"].includes(route.name) &&
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(route.id)))) {
+    return <main className="home-container"><h1>Không tìm thấy nội dung</h1><a href="/courses">Xem danh sách khóa học</a></main>;
+  }
   switch (route.name) {
     case "profile":
       page = <ProfilePage key={session.user?.id} navigate={navigate} session={session} onOpenAuth={onOpenAuth} />;

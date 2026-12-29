@@ -5,6 +5,7 @@ import com.ehub.common.PageData;
 import com.ehub.dto.support.SupportRequestInput;
 import com.ehub.dto.support.SupportRequestResponse;
 import com.ehub.service.support.SupportRequestService;
+import com.ehub.service.support.SupportEmailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SupportRequestController {
     private final SupportRequestService requests;
+    private final SupportEmailService emails;
 
     @PostMapping("/api/v1/support-requests")
     public ResponseEntity<ApiResponse<SupportRequestResponse>> submit(
@@ -43,5 +45,10 @@ public class SupportRequestController {
     @PatchMapping("/api/v1/admin/support-requests/{id}/read")
     public ApiResponse<SupportRequestResponse> markRead(@PathVariable UUID id) {
         return ApiResponse.success(requests.markRead(id));
+    }
+
+    @PostMapping("/api/v1/admin/support-requests/{id}/resend")
+    public ApiResponse<SupportRequestResponse> resend(@PathVariable UUID id, @RequestParam int expectedAttempts) {
+        return ApiResponse.success(emails.resend(id, expectedAttempts));
     }
 }

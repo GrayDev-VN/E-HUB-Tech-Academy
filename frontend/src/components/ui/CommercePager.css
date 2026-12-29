@@ -1,0 +1,20 @@
+.commerce-pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 16px;
+  font-size: 0.9rem;
+}
+.commerce-pager button {
+  background: #eef3ff;
+  color: #103895;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.commerce-pager button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

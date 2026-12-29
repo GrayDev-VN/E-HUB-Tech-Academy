@@ -1,0 +1,92 @@
+# Use a dedicated --env-file and project name. Never merge this file into the local stack.
+name: ehub-ec2
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  media-permissions:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    user: root
+    entrypoint: ["/bin/chown", "minio:minio", "/data"]
+    volumes:
+      - media:/data
+  minio:
+    depends_on:
+      media-permissions:
+        condition: service_completed_successfully
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_API_CORS_ALLOW_ORIGIN: https://${WEB_HOST:?}
+    volumes:
+      - media:/data
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_BUCKET: ${MINIO_BUCKET:?}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        tries=0
+        until /usr/bin/mc alias set ehub http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do
+          tries=$$((tries+1))
+          [ "$$tries" -lt 30 ] || exit 1
+          sleep 2
+        done
+        /usr/bin/mc mb --ignore-existing "ehub/$$MINIO_BUCKET"
+        /usr/bin/mc anonymous set none "ehub/$$MINIO_BUCKET"
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    env_file:
+      - ${EHUB_RUNTIME_ENV:?Set EHUB_RUNTIME_ENV to the absolute EC2 env file path}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PLAYBACK_ENDPOINT: https://${MEDIA_HOST:?}
+      EHUB_FRONTEND_URL: https://${WEB_HOST:?}
+      EHUB_AUTH_COOKIE_SECURE: "true"
+      PAYOS_ENABLED: ${PAYOS_ENABLED:-false}
+      PAYOS_CHECKOUT_ENABLED: ${PAYOS_CHECKOUT_ENABLED:-false}
+      PAYOS_RETURN_URL: https://${WEB_HOST:?}/payment/return
+      PAYOS_CANCEL_URL: https://${WEB_HOST:?}/payment/cancel
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      WEB_HOST: ${WEB_HOST:?}
+      MEDIA_HOST: ${MEDIA_HOST:?}
+      NGINX_ENVSUBST_FILTER: "^(WEB_HOST|MEDIA_HOST)$"
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${EHUB_TLS_DIR:?Mount a folder containing the certificate for both hosts}:/etc/ehub-tls:ro
+volumes:
+  pg:
+  media:

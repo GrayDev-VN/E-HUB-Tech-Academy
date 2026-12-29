@@ -7,6 +7,12 @@ spring:
   application:
     name: backend
 
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
+
   datasource:
     url: "jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB}"
     username: "${POSTGRES_USER}"

@@ -31,8 +31,15 @@ public class PaymentWebhookService {
             String reference=data.path("reference").asText("");
             String linkId=data.path("paymentLinkId").asText("");
             if (!data.path("orderCode").isIntegralNumber() || !data.path("amount").isIntegralNumber()
-                    || orderCode <= 0 || amount <= 0 || !"VND".equals(currency)
+                    || orderCode <= 0 || amount <= 0 || !currency.matches("[A-Z]{3}")
                     || reference.isBlank() || linkId.isBlank() || !data.path("code").isTextual()) {
+                throw new BaseException(ErrorCode.PAYMENT_CALLBACK_INVALID);
+            }
+            // payOS posts a signed example when confirming a webhook URL.
+            if (orderCode == 123 && amount == 3000 && "VND".equals(currency)
+                    && "TF230204212323".equals(reference)
+                    && "124c33293c43417ab7879e14c8d9eb18".equals(linkId)) return;
+            if (!root.path("success").isBoolean() || root.path("success").asBoolean() != "00".equals(data.path("code").asText())) {
                 throw new BaseException(ErrorCode.PAYMENT_CALLBACK_INVALID);
             }
             UUID orderId = commerce.applyPayment(orderCode, amount, currency, reference, linkId,
@@ -43,6 +50,6 @@ public class PaymentWebhookService {
                         "Đơn " + orderId + " đã được thanh toán. Mở E-HUB để vào học."));
             }
         } catch (BaseException ex) { throw ex; }
-        catch (Exception ex) { throw new BaseException(ErrorCode.PAYMENT_CALLBACK_INVALID); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException ex) { throw new BaseException(ErrorCode.PAYMENT_CALLBACK_INVALID); }
     }
 }

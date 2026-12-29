@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -45,14 +46,58 @@ public class SupportRequest {
     @Column(name = "read_at")
     private Instant readAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "email_status", nullable = false, length = 16)
+    private SupportEmailStatus emailStatus = SupportEmailStatus.PENDING;
+
+    @Column(name = "email_attempts", nullable = false)
+    private int emailAttempts;
+
+    @Column(name = "email_last_attempt_at")
+    private Instant emailLastAttemptAt;
+
+    @Column(name = "email_next_attempt_at")
+    private Instant emailNextAttemptAt;
+
     public SupportRequest(String name, String email, SupportTopic topic, String message) {
         this.name = name;
         this.email = email;
         this.topic = topic;
         this.message = message;
+        this.emailNextAttemptAt = Instant.now();
     }
 
     public void markRead(Instant now) {
         if (readAt == null) readAt = now;
+    }
+
+    public boolean canResend(int expectedAttempts) {
+        return emailAttempts == expectedAttempts
+                && (emailStatus == SupportEmailStatus.FAILED || emailStatus == SupportEmailStatus.UNKNOWN);
+    }
+
+    public boolean isEmailDue(Instant now) {
+        return emailNextAttemptAt != null && !emailNextAttemptAt.isAfter(now)
+                && (emailStatus == SupportEmailStatus.PENDING || emailStatus == SupportEmailStatus.RETRYING);
+    }
+
+    public void startEmail(Instant now) {
+        emailStatus = SupportEmailStatus.SENDING;
+        emailAttempts++;
+        emailLastAttemptAt = now;
+        emailNextAttemptAt = null;
+    }
+
+    public void emailAccepted() {
+        emailStatus = SupportEmailStatus.ACCEPTED;
+    }
+
+    public void emailFailed(Instant now, boolean retryable) {
+        if (retryable && emailAttempts < 3) {
+            emailStatus = SupportEmailStatus.RETRYING;
+            emailNextAttemptAt = now.plus(Duration.ofMinutes(emailAttempts == 1 ? 1 : 5));
+        } else {
+            emailStatus = SupportEmailStatus.FAILED;
+        }
     }
 }

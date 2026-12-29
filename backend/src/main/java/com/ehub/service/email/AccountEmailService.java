@@ -5,7 +5,6 @@ import com.ehub.exception.BaseException;
 import com.ehub.exception.ErrorCode;
 import com.ehub.service.settings.AppSettingsService;
 import com.ehub.service.payment.CommerceEmail;
-import com.ehub.service.support.SupportRequestSubmitted;
 import com.ehub.service.user.PasswordResetService;
 import com.ehub.service.user.UserRegistered;
 import jakarta.mail.MessagingException;
@@ -73,16 +72,15 @@ public class AccountEmailService {
         }
     }
 
-    @TransactionalEventListener
-    public void sendSupport(SupportRequestSubmitted event) {
-        SupportRequestInput input = event.request();
+    public void sendSupport(SupportRequestInput input) {
         SimpleMailMessage mail = new SimpleMailMessage();
+        mail.setFrom(from);
         mail.setTo(supportTo);
         mail.setReplyTo(input.email());
         mail.setSubject("E-HUB | Yêu cầu hỗ trợ");
         mail.setText("Họ tên: %s%nEmail: %s%nChủ đề: %s%n%n%s"
                 .formatted(input.name(), input.email(), input.topic(), input.message()));
-        sendOptional(mail);
+        requireSender(supportTo).send(mail);
     }
 
     @TransactionalEventListener

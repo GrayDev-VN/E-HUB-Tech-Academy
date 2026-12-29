@@ -28,6 +28,17 @@ class PaymentWebhookServiceTest {
         verify(commerce).applyPayment(123456789L,125000L,"VND","bank-ref-1","link-1",true);
     }
 
+    @Test void confirmationSampleNeedsSignatureButNoLocalOrder() throws Exception {
+        ObjectNode root=(ObjectNode)mapper.readTree(fixture.webhook(true));
+        ObjectNode data=(ObjectNode)root.path("data");
+        data.put("orderCode",123).put("amount",3000).put("reference","TF230204212323")
+                .put("paymentLinkId","124c33293c43417ab7879e14c8d9eb18");
+        assertThrows(BaseException.class, () -> service.handlePayment(root.toString()));
+        root.put("signature",fixture.sign("amount=3000&code=00&currency=VND&orderCode=123&paymentLinkId=124c33293c43417ab7879e14c8d9eb18&reference=TF230204212323"));
+        service.handlePayment(root.toString());
+        verifyNoInteractions(commerce);
+    }
+
     @Test void forgedWebhookIsRejectedAndDoesNotChangeOrder() throws Exception {
         ObjectNode root=(ObjectNode)mapper.readTree(fixture.webhook(true));
         root.with("data").put("amount",1L);

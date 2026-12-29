@@ -49,6 +49,19 @@ Mở PowerShell khác tại `frontend` và chạy `npm.cmd run dev`. Vite mặc 
 
 ### Email đăng ký và hỗ trợ
 
+Sau V20, áp dụng [V21](../src/main/resources/db/manual/V21__track_support_email.sql) một lần theo mục 2 rồi khởi động lại backend. Các yêu cầu cũ được giữ nguyên và có trạng thái `UNKNOWN`. Hệ thống không tự gửi lại các yêu cầu này.
+
+Với bản thanh toán mới, áp dụng tiếp [V22](../src/main/resources/db/manual/V22__payment_reconciliation.sql) một lần sau V21. Bản này lưu mã đơn riêng cho mỗi lần tạo link và bổ sung nhật ký đối soát. Không chạy lại V1–V21 nếu database đã có đủ. Xem [hướng dẫn EC2](EC2.md) khi chuyển sang máy chủ.
+
+Khi gửi biểu mẫu, HTTP 201 xác nhận yêu cầu đã được lưu. Backend gửi thư sau khi PostgreSQL lưu thành công. Vào **Admin → Thông báo → Làm mới** để xem kết quả mới nhất.
+
+- `PENDING` và `SENDING` lần lượt là đang chờ và đang gửi.
+- `ACCEPTED` nghĩa là máy chủ SMTP đã tiếp nhận thư. Việc chuyển thư đến hộp thư người nhận còn phụ thuộc nhà cung cấp.
+- `RETRYING` chờ lần thử tiếp theo sau 1 phút, rồi 5 phút. Backend kiểm tra hàng đợi mỗi 15 giây. Mỗi yêu cầu mới có tối đa 3 lần gửi tự động tính cả lần đầu.
+- `FAILED` cần kiểm tra cấu hình hoặc dịch vụ mail. `UNKNOWN` cũng có thể xảy ra nếu backend bị gián đoạn khi gửi quá 5 phút. Kiểm tra nhật ký Brevo trước khi gửi lại để tránh trùng thư.
+
+Chỉ admin được gửi lại khi trạng thái là `FAILED` hoặc `UNKNOWN`. Nút **Gửi lại email** gọi `POST /api/v1/admin/support-requests/{id}/resend?expectedAttempts=N` với số lần đã gửi hiện tại. Backend trả HTTP 409 nếu yêu cầu đã được xử lý ở tab khác. Gửi lại không tạo thêm yêu cầu hỗ trợ và không đổi trạng thái đã đọc.
+
 Nếu local đã có schema V1–V14, áp dụng V15, V16 và V17 theo thứ tự bằng lệnh trong mục 2. Nếu đã có V16, chỉ cần V17. Sau đó khởi động lại backend. V17 đặt trạng thái mặc định của tài khoản mới là chưa xác thực và giữ trạng thái của các dòng đã có.
 
 Thêm cấu hình vào `.env` mà backend đọc:

@@ -1,88 +1,180 @@
-import { Users, BookOpen, GraduationCap, ShoppingBag, Wallet } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  GraduationCap,
+  Plus,
+  RotateCcw,
+  ShoppingBag,
+  Users,
+  Wallet,
+  ArrowDownLeft,
+} from "lucide-react";
 import { formatAdminMoney } from "@/services/adminService.js";
+import ActivityChart from "./ActivityChart.jsx";
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "UTC" });
-
-const cards = [
-  ["Người dùng", (data) => data.counts.users.toLocaleString("vi-VN"), Users],
-  ["Khóa học", (data) => data.counts.courses.toLocaleString("vi-VN"), BookOpen],
-  ["Lượt ghi danh", (data) => data.counts.enrollments.toLocaleString("vi-VN"), GraduationCap],
-  ["Đơn hàng", (data) => data.counts.orders.toLocaleString("vi-VN"), ShoppingBag],
-  ["Doanh thu ròng", (data) => formatAdminMoney(data.revenue.net), Wallet],
+const dateFormat = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "UTC",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const number = (value) => value.toLocaleString("vi-VN");
+const metrics = [
+  ["users", "Tài khoản mới", Users, "#245de0"],
+  ["courses", "Khóa học mới", BookOpen, "#7353d6"],
+  ["enrollments", "Lượt đăng ký học", GraduationCap, "#00867c"],
+  ["orders", "Đơn hàng", ShoppingBag, "#bd6917"],
 ];
 
-function ActivityChart({ title, values, field }) {
-  const peak = Math.max(1, ...values.map((point) => point[field]));
+function MetricCard({ metric, counts }) {
+  const [key, label, Icon, color] = metric;
   return (
-    <article className="admin-panel ov-chart-card">
-      <h2>{title}</h2>
-      {values.length ? (
-        <>
-          <div className="ov-chart" role="img" aria-label={`${title}, ${values.length} ngày`}>
-            {values.map((point) => (
-              <span
-                key={point.date}
-                className="ov-chart-bar"
-                style={{
-                  height: point[field] ? `${Math.max(3, (point[field] / peak) * 100)}%` : "0%",
-                }}
-                title={`${dateFormat.format(new Date(`${point.date}T00:00:00Z`))}: ${point[field]}`}
-              />
-            ))}
-          </div>
-          <div className="ov-chart-labels">
-            <span>{values[0].date}</span>
-            <span>{values.at(-1).date}</span>
-          </div>
-        </>
-      ) : (
-        <p className="admin-muted">Chưa có dữ liệu trong khoảng thời gian này.</p>
-      )}
+    <article className="ov-card ov-metric" style={{ "--accent": color }}>
+      <h2>
+        <span>
+          <Icon size={19} />
+        </span>
+        {label}
+      </h2>
+      <strong>{number(counts[key])}</strong>
     </article>
   );
 }
 
-export default function AdminDashboard({ data }) {
-  if (!data) return <p role="status">Chưa tải được dữ liệu tổng quan.</p>;
+function Revenue({ revenue }) {
   return (
-    <section className="overview">
-      <header className="ov-heading ov-title">
+    <article className="ov-card ov-finance">
+      <div className="ov-balance">
+        <svg
+          className="ov-wave"
+          aria-hidden="true"
+          viewBox="0 0 400 180"
+          preserveAspectRatio="none"
+        >
+          {Array.from({ length: 22 }, (_, i) => (
+            <path
+              key={i}
+              d={`M-10 ${135 + i * 4} C165 ${98 + i * 6} 238 ${260 - i * 7} 420 ${8 + i * 6}`}
+            />
+          ))}
+        </svg>
+        <h2>
+          <Wallet size={19} /> Doanh thu ròng
+        </h2>
+        <strong>{formatAdminMoney(revenue.net)}</strong>
+      </div>
+      <div className="ov-money">
+        <div>
+          <ArrowDownLeft size={17} />
+          Doanh thu gộp<strong>{formatAdminMoney(revenue.gross)}</strong>
+        </div>
+        <div>
+          <RotateCcw size={16} />
+          Đã hoàn tiền<strong>{formatAdminMoney(revenue.refund)}</strong>
+        </div>
+        <a href="/admin/orders">
+          Xem đơn hàng <ArrowUpRight size={17} />
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function DailyActivity({ activity }) {
+  const [all, setAll] = useState(false);
+  const days = activity.filter((day) => metrics.some(([key]) => day[key] > 0)).reverse();
+  return (
+    <section className="ov-card ov-daily">
+      <div className="ov-row">
+        <h2>Hoạt động theo ngày</h2>
+        {days.length > 5 && (
+          <button aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Thu gọn" : `Xem tất cả (${days.length})`}
+          </button>
+        )}
+      </div>
+      {days.length ? (
+        <table aria-label="Các ngày có hoạt động trong kỳ">
+          <thead>
+            <tr>
+              <th scope="col">Ngày</th>
+              {metrics.map(([key, label]) => (
+                <th key={key} scope="col">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(all ? days : days.slice(0, 5)).map((day) => (
+              <tr key={day.date}>
+                <td>
+                  <time dateTime={day.date}>{dateFormat.format(new Date(day.date))}</time>
+                </td>
+                {metrics.map(([key, label, , color]) => (
+                  <td key={key} data-label={label}>
+                    {day[key] ? <b style={{ "--accent": color }}>{number(day[key])}</b> : "0"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="ov-empty">Chưa có hoạt động trong khoảng thời gian này.</p>
+      )}
+    </section>
+  );
+}
+
+export default function AdminDashboard({ data, days, onDaysChange, pending }) {
+  if (!data) return <p role="status">Chưa tải được dữ liệu tổng quan.</p>;
+  const { period, activity = [], counts, revenue } = data;
+  return (
+    <section className="overview" aria-busy={pending}>
+      <header className="ov-row ov-title">
         <div>
           <h1>Tổng quan học viện</h1>
-          <p>
-            {dateFormat.format(new Date(data.period.from))} –{" "}
-            {dateFormat.format(new Date(Date.parse(data.period.to) - 1))} · UTC
+          <p role="status">
+            {pending
+              ? "Đang cập nhật số liệu…"
+              : `${dateFormat.format(new Date(period.from))} – ${dateFormat.format(new Date(Date.parse(period.to) - 1))} · UTC`}
           </p>
         </div>
-        <a className="admin-button primary" href="/admin/courses/new">
-          Tạo khóa học
-        </a>
+        <div className="ov-tools">
+          <label>
+            <CalendarDays size={17} />
+            <select
+              aria-label="Khoảng thời gian thống kê"
+              value={days}
+              onChange={(e) => onDaysChange(Number(e.target.value))}
+            >
+              {[7, 30, 90].map((n) => (
+                <option value={n} key={n}>
+                  {n} ngày qua
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} />
+          </label>
+          <a className="admin-button primary" href="/admin/courses/new">
+            <Plus size={17} /> Tạo khóa học
+          </a>
+        </div>
       </header>
-      <div className="ov-kpis" aria-label="Chỉ số học viện">
-        {cards.map(([label, value, Icon]) => (
-          <article className="admin-panel" key={label}>
-            <span>
-              <Icon size={18} /> {label}
-            </span>
-            <strong>{value(data)}</strong>
-          </article>
+      <section className="ov-kpis" aria-label="Chỉ số học viện trong kỳ">
+        {metrics.map((metric) => (
+          <MetricCard key={metric[0]} metric={metric} counts={counts} />
         ))}
+      </section>
+      <div className="ov-split">
+        <ActivityChart activity={activity} counts={counts} />
+        <Revenue revenue={revenue} />
       </div>
-      <section className="ov-chart-grid" aria-label="Biểu đồ hoạt động">
-        <ActivityChart title="Tài khoản đăng ký mới" values={data.activity || []} field="users" />
-        <ActivityChart title="Lượt ghi danh mới" values={data.activity || []} field="enrollments" />
-      </section>
-      <section className="admin-panel">
-        <h2>Hoạt động học tập</h2>
-        <p>
-          {data.counts.activeEnrollments.toLocaleString("vi-VN")} lượt ghi danh trong kỳ đang hoạt
-          động.
-        </p>
-        <p>
-          Doanh thu gộp: {formatAdminMoney(data.revenue.gross)} · Hoàn tiền thành công:{" "}
-          {formatAdminMoney(data.revenue.refund)}
-        </p>
-      </section>
+      <DailyActivity key={period.from} activity={activity} />
     </section>
   );
 }

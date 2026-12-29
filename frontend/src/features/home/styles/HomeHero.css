@@ -1,11 +1,12 @@
 .home-hero {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  padding-bottom: clamp(22px, 3vw, 44px);
+  overflow: clip visible;
+  color: white;
   background:
-    radial-gradient(ellipse at 82% 38%, #c3d9ff 0, transparent 44%),
-    linear-gradient(115deg, #fcfdff 12%, #edf3ff 58%, #e1f3ff);
+    radial-gradient(ellipse 43% 72% at 86% 54%, #2178ffad, transparent),
+    radial-gradient(ellipse 55% 52% at 66% 103%, #154ee8a8, transparent),
+    linear-gradient(111deg, #14294e 2%, #153a79 49%, #103c9d 82%, #1549bd);
 }
 .home-hero::before {
   content: "";
@@ -14,10 +15,25 @@
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(#4476e316 1px, transparent 1px),
-    linear-gradient(90deg, #4476e316 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(105deg, transparent 22%, black 82%);
+    linear-gradient(#afdcff14 1px, transparent 1px),
+    linear-gradient(90deg, #afdcff14 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, #cbfaff55 1px, transparent 1.5px);
+  background-size:
+    48px 48px,
+    48px 48px,
+    96px 96px;
+  mask-image: linear-gradient(110deg, transparent 18%, black 80%);
+}
+.home-hero:has(.hero-tracks)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 50px;
+  z-index: -1;
+  background: var(--ehub-bg);
+}
+.home-hero .home-hero-copy :is(a, button):focus-visible {
+  outline-color: #88ffef;
 }
 .home-hero .home-container {
   max-width: 1280px;
@@ -42,7 +58,7 @@
 }
 .home-hero-kicker {
   width: fit-content;
-  color: var(--ehub-primary);
+  color: #8bf3e5;
   font-weight: 700;
   font-size: 0.86rem;
   text-decoration: none;
@@ -55,13 +71,13 @@
   letter-spacing: -0.05em;
 }
 .home-hero h1 span {
-  color: var(--ehub-primary);
-  background: linear-gradient(108deg, #002988, #195bea 78%, #146bbd);
+  color: #91ddff;
+  background: linear-gradient(102deg, #91bdff 3%, #81d6ff 48%, #83f5df 98%);
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .home-hero-copy > p {
-  color: #465b78;
+  color: #d1e2ff;
   font-size: clamp(1rem, 1.25vw, 1.12rem);
   line-height: 1.75;
   max-width: 53ch;
@@ -73,28 +89,40 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.home-hero-actions .home-button-secondary {
+.home-hero-actions .home-button-primary {
   background: white;
-  box-shadow: 0 2px 12px #20489b10;
+  color: var(--ehub-primary);
+  box-shadow: 0 6px 20px #00194438;
+}
+.home-hero-actions .home-button-primary:hover {
+  background: #e6f2ff;
+}
+.home-hero-actions .home-button-secondary {
+  color: white;
+  background: #ffffff12;
+  border-color: #c1dbff69;
+}
+.home-hero-actions .home-button-secondary:hover {
+  background: #ffffff26;
 }
 .home-topic-shortcuts {
   margin-top: 24px;
   flex-wrap: wrap;
-  color: #546886;
+  color: #b3c9ec;
   font-size: 0.81rem;
 }
 .home-topic-shortcuts a {
-  color: #243f69;
+  color: #e2eeff;
   text-decoration: none;
   border-radius: 18px;
-  background: #e7effd;
+  background: #c8ddff1c;
   padding: 6px 11px;
   gap: 4px;
   font-weight: 550;
 }
 .home-topic-shortcuts a:hover {
-  background: #d7e6ff;
-  color: var(--ehub-primary);
+  background: #ffffff30;
+  color: white;
 }
 .learning-journey {
   position: relative;
@@ -114,8 +142,8 @@
   transform: rotate(-4deg);
 }
 .learning-journey::after {
-  background: #ffffff70;
-  border: 1px solid #fff;
+  background: #89bcff38;
+  border: 1px solid #c0eaff70;
   transform: rotate(3deg);
 }
 .console-frame {
@@ -123,7 +151,9 @@
   overflow: hidden;
   border-radius: 21px;
   background: radial-gradient(ellipse at 92% 0%, #163972, transparent 60%), #091936;
-  box-shadow: 0 22px 50px -19px #062c7780;
+  box-shadow:
+    0 22px 54px -16px #000d38ad,
+    inset 0 0 0 1px #d9fbff29;
   color: #f8fbff;
 }
 .console-title,
@@ -228,9 +258,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   padding: 12px;
-  background: #ffffffdb;
+  background: white;
   border-radius: 20px;
-  box-shadow: 0 12px 38px -18px #23458336;
+  box-shadow: 0 12px 36px -12px #0d2c632e;
 }
 .hero-tracks a {
   --accent: #164aca;
@@ -316,6 +346,9 @@
   }
 }
 @media (max-width: 1130px) {
+  .home-hero:has(.hero-tracks)::after {
+    height: 92px;
+  }
   .hero-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -353,6 +386,14 @@
   }
 }
 @media (max-width: 560px) {
+  .home-hero:has(.hero-tracks)::after {
+    height: 126px;
+  }
+  .home-hero {
+    background:
+      radial-gradient(ellipse 95% 42% at 82% 64%, #175ce7, transparent),
+      linear-gradient(#142d55, #103d9a);
+  }
   .home-hero h1 {
     font-size: clamp(1.8rem, 8.1vw, 2.6rem);
     margin: 12px 0 16px;
@@ -369,6 +410,9 @@
     font-size: 0.81rem;
     min-height: 44px;
     padding-inline: 11px;
+  }
+  .home-topic-shortcuts a {
+    padding-inline: 8px;
   }
   .home-topic-shortcuts {
     gap: 5px;

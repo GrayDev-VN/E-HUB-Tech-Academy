@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 252" fill="none">
+  <defs>
+    <linearGradient id="blue" x1="155" y1="22" x2="281" y2="184" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6aaeff"/><stop offset=".33" stop-color="#3476ff"/><stop offset=".78" stop-color="#1247d9"/><stop offset="1" stop-color="#00288e"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="337" y1="85" x2="372" y2="211" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white"/><stop offset=".6" stop-color="#edfaff"/><stop offset="1" stop-color="#a9d5ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".25" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#99cdff" stop-opacity=".22"/>
+    </linearGradient>
+    <filter id="lift" x="-45%" y="-40%" width="190%" height="210%">
+      <feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#0d389d" flood-opacity=".24"/>
+    </filter>
+    <path id="code" d="M183 35h112q35 0 35 35v60q0 35-35 35h-65l-36 24q-8 5-8-5v-19h-3q-35 0-35-35V70q0-35 35-35Z"/>
+    <path id="chat" d="M315 99h83q27 0 27 27v43q0 27-27 27h-2v17q0 7-6 3l-30-20h-45q-27 0-27-27v-43q0-27 27-27Z"/>
+    <path id="spark" d="M0-13Q1-1 13 0Q1 1 0 13Q-1 1-13 0Q-1-1 0-13" />
+  </defs>
+  <g transform="rotate(-15 273 125)">
+    <ellipse cx="273" cy="125" rx="256" ry="75" stroke="#fff" stroke-width="1.5" opacity=".8"/>
+    <ellipse cx="273" cy="125" rx="220" ry="103" stroke="#377cda" stroke-opacity=".42" stroke-dasharray="3 7"/>
+    <circle cx="45" cy="91" r="6" fill="#3477ff" stroke="#fff" stroke-width="2"/>
+    <circle cx="484" cy="167" r="7" fill="#60ebd4" stroke="#fff" stroke-width="2"/>
+  </g>
+  <use href="#spark" x="112" y="77" fill="#2463da"/>
+  <use href="#spark" x="437" y="70" fill="#fff"/>
+  <use href="#spark" x="255" y="216" fill="#fff"/>
+  <circle cx="99" cy="194" r="4" fill="#fff"/>
+  <circle cx="381" cy="36" r="4" fill="#2361eb"/>
+  <g transform="rotate(-8 238 112)" filter="url(#lift)">
+    <use href="#code" y="6" fill="#0833a5"/>
+    <use href="#code" fill="url(#blue)" stroke="url(#edge)" stroke-width="2"/>
+    <path d="m211 80-21 19 21 19m56-38 21 19-21 19" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m247 72-16 54" stroke="#8ff9e8" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(8 357 148)" filter="url(#lift)">
+    <use href="#chat" y="5" fill="#73a9f3"/>
+    <use href="#chat" fill="url(#ice)" stroke="white" stroke-width="2"/>
+    <g fill="#164dcc">
+      <circle cx="329" cy="148" r="8"/><circle cx="356" cy="148" r="8"/><circle cx="383" cy="148" r="8"/>
+    </g>
+  </g>
+</svg>

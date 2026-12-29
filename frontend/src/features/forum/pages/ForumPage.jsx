@@ -1,47 +1,67 @@
-import { ArrowRight, MessagesSquare, Plus, SearchX } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, SlidersHorizontal, Plus, SearchX } from "lucide-react";
 import ForumShell from "../components/ForumShell.jsx";
 import { ForumFilters, ForumGuidelines } from "../components/ForumSidebar.jsx";
 import ForumPostCard from "../components/ForumPostCard.jsx";
 import { forumUrl, readForumFilters, selectForumPosts } from "../utils/filters.js";
+
+function ForumBanner({ onLogin }) {
+  return (
+    <section className="forum-hero" aria-labelledby="forum-title">
+      <h1 id="forum-title">Diễn đàn tri thức</h1>
+      <p>
+        {onLogin
+          ? "Đăng nhập để đọc bài viết, đặt câu hỏi và thảo luận cùng cộng đồng E-Hub."
+          : "Cùng gỡ lỗi, trao đổi cách làm và chia sẻ kinh nghiệm từ những dự án thực tế."}
+      </p>
+      {onLogin ? (
+        <button type="button" className="home-button home-button-primary" onClick={onLogin}>
+          Đăng nhập <ArrowRight size={17} aria-hidden="true" />
+        </button>
+      ) : (
+        <a className="home-button home-button-primary" href="/forum/new">
+          <Plus size={17} aria-hidden="true" /> Đặt câu hỏi
+        </a>
+      )}
+    </section>
+  );
+}
+
 export default function ForumPage({ workspace, search, onNavigate, onOpenAuth, session }) {
+  const [showFilters, setShowFilters] = useState(false);
   const filters = readForumFilters(search);
   const result = selectForumPosts(workspace.posts, filters);
   function update(next) {
     onNavigate(forumUrl({ ...filters, ...next, page: next.page ?? 0 }), { scroll: false });
   }
   if (!session.checking && !session.user) {
-    return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
-      <section className="workspace-empty">
-        <h1>Đăng nhập để xem diễn đàn</h1>
-        <button className="home-button home-button-primary" onClick={() => onOpenAuth("login")}>Đăng nhập</button>
-      </section>
-    </ForumShell>;
+    return (
+      <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+        <ForumBanner onLogin={() => onOpenAuth("login")} />
+      </ForumShell>
+    );
   }
-  if (session.checking || workspace.loading) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><p role="status">Đang tải diễn đàn…</p></ForumShell>;
-  if (workspace.error) return <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}><section className="workspace-empty"><h1>Chưa tải được diễn đàn</h1><p role="alert">{workspace.error}</p><button className="home-button home-button-primary" onClick={workspace.retry}>Thử lại</button></section></ForumShell>;
+  if (session.checking || workspace.loading)
+    return (
+      <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+        <p role="status">Đang tải diễn đàn…</p>
+      </ForumShell>
+    );
+  if (workspace.error)
+    return (
+      <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth}>
+        <section className="workspace-empty">
+          <h1>Chưa tải được diễn đàn</h1>
+          <p role="alert">{workspace.error}</p>
+          <button className="home-button home-button-primary" onClick={workspace.retry}>
+            Thử lại
+          </button>
+        </section>
+      </ForumShell>
+    );
   return (
     <ForumShell session={session} onNavigate={onNavigate} onOpenAuth={onOpenAuth} query={filters.q}>
-      <section className="forum-hero">
-        <div>
-          <span className="workspace-eyebrow">
-            <MessagesSquare size={14} />
-            CÙNG HỌC, CÙNG CHIA SẺ
-          </span>
-          <h1>
-            Diễn đàn tri thức.
-            <br />
-            <span>Mỗi câu hỏi, thêm một góc nhìn.</span>
-          </h1>
-          <p>
-            Thảo luận cách làm, gỡ một lỗi khó, chia sẻ điều bạn vừa hiểu. Bắt đầu từ câu hỏi của
-            bạn.
-          </p>
-        </div>
-        <a className="home-button home-button-primary" href="/forum/new">
-          <Plus size={17} />
-          Đặt câu hỏi kỹ thuật
-        </a>
-      </section>
+      <ForumBanner />
       <div className="forum-toolbar">
         <div role="group" aria-label="Thứ tự bài viết">
           <button
@@ -59,6 +79,15 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth, s
             Cũ nhất
           </button>
         </div>
+        <button
+          type="button"
+          className="forum-filter-toggle"
+          aria-controls="forum-filters"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          <SlidersHorizontal size={15} aria-hidden="true" /> Bộ lọc
+        </button>
         <p role="status">
           {result.total} bài viết{filters.q ? ` cho “${filters.q}”` : ""}
         </p>
@@ -73,7 +102,14 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth, s
         )}
       </div>
       <div className="forum-layout">
-        <ForumFilters filters={filters} posts={workspace.posts} topics={workspace.topics} tags={workspace.tags} onChange={update} />
+        <ForumFilters
+          expanded={showFilters}
+          filters={filters}
+          posts={workspace.posts}
+          topics={workspace.topics}
+          tags={workspace.tags}
+          onChange={update}
+        />
         <section className="forum-feed" aria-label="Danh sách thảo luận">
           {result.posts.length ? (
             result.posts.map((post) => (
@@ -128,7 +164,3 @@ export default function ForumPage({ workspace, search, onNavigate, onOpenAuth, s
     </ForumShell>
   );
 }
-
-
-
-

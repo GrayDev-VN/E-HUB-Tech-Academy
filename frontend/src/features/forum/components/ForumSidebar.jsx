@@ -1,8 +1,8 @@
 import { BookOpen, Check, Hash, MessagesSquare } from "lucide-react";
 
-export function ForumFilters({ filters, posts, onChange, topics = [], tags = [] }) {
+export function ForumFilters({ expanded, filters, posts, onChange, topics = [], tags = [] }) {
   return (
-    <aside className="forum-left">
+    <aside id="forum-filters" className="forum-left" data-expanded={expanded}>
       <section className="workspace-panel">
         <h2>
           <MessagesSquare size={16} />
@@ -69,4 +69,3 @@ export function ForumGuidelines() {
     </aside>
   );
 }
-
